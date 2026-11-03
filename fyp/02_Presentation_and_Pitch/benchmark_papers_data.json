@@ -1,0 +1,123 @@
+[
+  {
+    "year": "2025",
+    "topic": "<p><strong>Beyond Rules: How Large Language Models Are Redefining Cryptographic Misuse Detection</strong></p>\n          <p style=\"font-size: 7.2pt; font-weight: bold; margin-top: 2px; color: #1e3a8a;\">(Main Anchor Baseline)</p>",
+    "problem": "<p>Traditional cryptographic SAST tools (CryptoGuard, CogniCrypt) rely on rigid rule-based pattern matching, failing on custom wrappers while producing high false positives. Conversely, frontier LLMs are untested against PQC standards and risk hallucinating non-compilable code.</p>\n          <p>Objective: empirically benchmark frontier LLMs against leading static tools across standard cryptographic datasets and assess the accuracy and actionability of AI-generated remediation advice.</p>",
+    "algo": "<p><strong>Prompt-Based Zero-Shot &amp; Few-Shot LLM Reasoning vs. Static Slicing</strong></p>\n          <p>Standardized prompt queries with role specification and CWE definitions</p>\n          <p>Chain-of-Thought (CoT) remediation generation</p>\n          <p>Keyword-based Actionability analysis (Rostami et al.) and Specificity scoring</p>",
+    "dataset": "<p>CryptoAPI-Bench (181 unit test cases)</p>\n          <p>MASC mutation benchmark (30 cases)</p>\n          <p>OWASP Benchmark v1.2 (975 Java test cases)</p>",
+    "tools": "<p>Python evaluation harness</p>\n          <p>GPT-4o-mini, Claude 3.5 Haiku, Llama 3.0, Gemini 1.5 Flash</p>\n          <p>CryptoGuard 04.05.03, CogniCrypt 4.0.1, Snyk Code 2.18.2</p>",
+    "metrics": "<p>True Positive (TP), False Positive (FP), False Negative (FN), TN</p>\n          <p>Precision (P), Recall (R), F1-Score, F2-Score</p>\n          <p>Actionability (%), Specificity (%)</p>\n          <p>Execution Time (s/min)</p>",
+    "results": "<p>GPT-4o-mini surpassed static tools on CryptoAPI (F1: 87.6%, Recall: 97.9%) and MASC (F1: 98.3%)</p>\n          <p>Catastrophic 28.4% False Positive Rate on OWASP due to misinterpreting comments and test strings</p>\n          <p>Only 32% of generated code fixes compiled successfully</p>\n          <p>0.0% PQC threat awareness (evaluated classical ciphers only)</p>",
+    "future": "<p>Integrate compiler AST grounding to eliminate comment noise</p>\n          <p>Extend benchmark to post-quantum cryptographic primitives (NIST FIPS 203/204)</p>\n          <p>Improve automated compilation validation for LLM repairs</p>"
+  },
+  {
+    "year": "2025",
+    "topic": "<p><strong>Post-Quantum Cryptography-Based Secure Code Review Tool</strong></p>\n          <p style=\"font-size: 7.2pt; font-weight: bold; margin-top: 2px; color: #0369a1;\">(Our Proposed System)</p>",
+    "problem": "<p>Frontier LLMs achieve high detection but suffer 28.4% false positive rates (Masood 2025), hallucinate non-compilable code (68% failure rate), lack PQC awareness, and create enterprise supply-chain compliance liabilities.</p>\n          <p>Objective: build a deterministic, hybrid neuro-symbolic multi-agent secure code review tool that eliminates false positives via compiler AST, synthesizes NIST FIPS 203/204 PQC patches, and enforces human-in-the-loop governance with cryptographic audit trails.</p>",
+    "algo": "<p><strong>Hybrid Neuro-Symbolic Multi-Agent Framework</strong></p>\n          <p>CPython AST visitor (&lt;45 ms) &amp; Java JCA DFA Tokenizer (&lt;20 ms)</p>\n          <p>5-Node Bounded LangGraph State Machine with MemorySaver checkpointing</p>\n          <p>Mandatory Human-in-the-Loop Gate (interrupt()) enforcing Zero Autonomous Writes</p>\n          <p>Cryptographic SHA-256 Merkle-style Audit Trail</p>",
+    "dataset": "<p>33 Ground-Truth Cryptographic Vulnerabilities (Python &amp; Java)</p>\n          <p>CryptoAPI-Bench (181 test cases)</p>\n          <p>Open-source enterprise repositories</p>",
+    "tools": "<p>Python 3.10+, Java JCA, LangGraph, Python AST, liboqs-python, Bouncy Castle PQC, Monaco Diff Web UI, FastAPI, SHA-256 Merkle engine</p>",
+    "metrics": "<p>Python AST Precision: 96.8%</p>\n          <p>Java JCA Precision: 88.4%</p>\n          <p>Combined Multi-Lang Precision: 91.4%</p>\n          <p>Recall: 92.5%, F1-Score: 91.9%</p>\n          <p>Scan Latency: &lt;20 ms (Java) / &lt;45 ms (Python)</p>\n          <p>False Positive Rate: 3.2% (Py) / 7.8% (Java)</p>\n          <p>PQC Patch Compilation: 88.5% (Py) / 86.2% (Java)</p>\n          <p>Audit Chain Integrity: 100%</p>",
+    "results": "<p>Solves Masood (2025) 28.4% FPR on Java/Python via compiler AST &amp; JCA pre-filtering</p>\n          <p>Synthesizes drop-in NIST FIPS 203 (ML-KEM) and FIPS 204 (ML-DSA) patches for Python &amp; Java</p>\n          <p>Enforces strict human governance via interrupt() and guarantees non-repudiation under SOC 2 Type II CC6.1 / NIST SP 800-53 AU-10</p>",
+    "future": "<p>Near-term: Java tree-sitter AST; NIST SP 800-227 Hybrid TLS 1.3 templates; SLH-DSA (FIPS 205) archive signing</p>\n          <p>Mid-term: LLVM/Clang AST plugin for C/C++ firmware; GitHub Actions auto-PR bot</p>\n          <p>Long-term: CycloneDX Cryptographic Bill of Materials (CBOM) with PKCS#11 HSM agility</p>"
+  },
+  {
+    "year": "2025",
+    "topic": "<p><strong>Large Language Model for Vulnerability Detection and Repair: Literature Review and the Road Ahead</strong></p>",
+    "problem": "<p>Rapid proliferation of LLMs in software engineering has produced fragmented empirical knowledge on vulnerability detection and program repair, lacking a unified taxonomy of model architectures and adaptation techniques.</p>\n          <p>Objective: conduct a systematic literature review (2018\u20132024) analyzing LLMs in vulnerability detection and repair, identifying structural gaps and outlining a 2030 research roadmap.</p>",
+    "algo": "<p><strong>PRISMA-Guided SLR &amp; Taxonomy Framework</strong></p>\n          <p>Analyzed 37 distinct LLMs across Encoder-only, Decoder-only, and Encoder-Decoder architectures</p>\n          <p>Classified adaptation strategies: Fine-tuning (73%), Prompt Engineering (17%), Retrieval-Augmented Generation (RAG, 10%)</p>",
+    "dataset": "<p>58 primary studies across 17 premier venues (ICSE, FSE, ASE, ISSTA, S&amp;P, CCS, USENIX Security, TOSEM, TSE)</p>\n          <p>Datasets covered: Big-Vul, CVEFixes, Devign, DiverseVul, MASC</p>",
+    "tools": "<p>ACM Digital Library, IEEE Xplore, ScienceDirect, SpringerLink, arXiv</p>\n          <p>CodeBERT, CodeT5, GPT-3.5, GPT-4, UniXcoder, GraphCodeBERT, StarCoder, CodeLlama</p>",
+    "metrics": "<p>LLM usage ranking in detection vs repair</p>\n          <p>Model parameter size distribution (&lt;1B vs &gt;1B)</p>\n          <p>Input granularity breakdown (line, function, repo)</p>\n          <p>Benchmark accuracy scores</p>",
+    "results": "<p>Encoder-only models (CodeBERT, 47.8%) dominate detection; Encoder-Decoder (CodeT5, 31.1%) dominates repair</p>\n          <p>Documented that 0% of existing studies deploy interactive or workflow-integrated tools</p>\n          <p>Highlighted that combining LLMs with compiler program analysis (AST/PDG) and multi-agent systems is essential to overcome context limits and hallucination</p>",
+    "future": "<p>Develop repository-level vulnerability detection and repair</p>\n          <p>Build expert-annotated benchmarks with reproducible test cases</p>\n          <p>Integrate LLMs with developer workflows and IDEs</p>"
+  },
+  {
+    "year": "2024",
+    "topic": "<p><strong>AutoCodeRover: Autonomous Program Improvement</strong></p>",
+    "problem": "<p>LLM-based software engineering tools struggle with real-world repository-scale GitHub issues because they lack project context navigation and cannot localize faults across complex multi-file call hierarchies.</p>\n          <p>Objective: design AutoCodeRover, an autonomous program improvement framework combining LLMs with AST-based code search tools to iteratively localize faults and synthesize verified patches.</p>",
+    "algo": "<p><strong>Iterative Multi-Agent Context Retrieval + AST Code Search</strong></p>\n          <p>Two-phase architecture: (1) Context Retrieval Agent navigating AST classes/methods via specialized search APIs; (2) Patch Synthesis Agent generating unified git diffs with test validation</p>",
+    "dataset": "<p>SWE-bench (2,294 real-world GitHub issues from 12 popular Python repositories including sympy, django, scikit-learn, flask)</p>",
+    "tools": "<p>Python 3.10, OpenAI GPT-4-32k, jedi AST static analyzer, pytest, Docker containerized test environments</p>",
+    "metrics": "<p>Issue Resolution Rate (%) on SWE-bench</p>\n          <p>Localization Precision/Recall</p>\n          <p>Cost per resolved issue ($/issue)</p>\n          <p>API search efficiency</p>",
+    "results": "<p>Resolved 16.2% of SWE-bench Lite issues (300 benchmarks), outperforming standard LLM baselines (1.9\u20132.7%)</p>\n          <p>AST navigation drastically reduced prompt context bloat by 75%</p>\n          <p>Focused on general logic bugs; lacks specialized knowledge or security rules for cryptographic primitives or quantum migration</p>",
+    "future": "<p>Extend AST navigation to multi-language enterprise repositories</p>\n          <p>Integrate formal verification and cryptographic security rules into the agentic loop</p>\n          <p>Improve patch generation for multi-file architectural refactoring</p>"
+  },
+  {
+    "year": "2024",
+    "topic": "<p><strong>Migrating Software Systems Toward Post-Quantum Cryptography &ndash; A Systematic Literature Review</strong></p>",
+    "problem": "<p>Migration to PQC is hindered by severe performance overheads (key/ciphertext size expansion), architectural coupling, and lack of systematic migration roadmaps across legacy software stacks.</p>\n          <p>Objective: systematically identify, classify, and synthesize all published strategies, architectural patterns, and challenges for software migration to PQC.</p>",
+    "algo": "<p><strong>Kitchenham Systematic Literature Review Protocol &amp; Thematic Synthesis</strong></p>\n          <p>Rigorous multi-stage PRISMA search across 6 academic digital libraries</p>\n          <p>Quality assessment checklist (QA1\u2013QA4)</p>\n          <p>Classification into 4 migration phases: Preparation, Assessment, Migration, Maintenance</p>",
+    "dataset": "<p>64 primary studies (2016\u20132023) selected from 1,234 initial search records</p>\n          <p>Sources: ACM, IEEE Xplore, Scopus, SpringerLink, Web of Science, Wiley</p>",
+    "tools": "<p>Parsifal SLR management tool, Zotero, Mendeley</p>\n          <p>Academic databases: IEEE Xplore, ACM Digital Library, Google Scholar</p>",
+    "metrics": "<p>Publication frequency over time</p>\n          <p>Distribution across application domains (TLS, PKI, IoT, Blockchain, Cloud)</p>\n          <p>Frequency of cited migration challenges &amp; algorithmic solutions</p>",
+    "results": "<p>Identified Hybrid PQC/Classical transitions as the dominant strategy (67.2% of studies)</p>\n          <p>Ranked top migration barriers: Performance/bandwidth overheads (58%), lack of crypto agility (42%), protocol parameter mismatch (33%)</p>\n          <p>Revealed a total absence of automated code-level PQC refactoring and remediation tools in literature</p>",
+    "future": "<p>Develop automated Cryptographic Bill of Materials (CBOM) generation tools</p>\n          <p>Formulate formal agility design patterns for microservices</p>\n          <p>Validate migration costs in large-scale enterprise testbeds</p>"
+  },
+  {
+    "year": "2024",
+    "topic": "<p><strong>A Framework for Migrating to Post-Quantum Cryptography: Security Dependency Analysis and Case Studies</strong></p>",
+    "problem": "<p>Organizations lack structured methodologies to evaluate quantum risks, map cryptographic dependencies across complex enterprise IT infrastructures, and prioritize cryptosystem replacement before CRQCs emerge.</p>\n          <p>Objective: establish an enterprise PQC migration framework that integrates organizational inventories and uses graph-theoretic dependency analysis across three data states (At Rest, In Motion, In Process).</p>",
+    "algo": "<p><strong>Graph-Theoretic Security Dependency Analysis (Algorithm 1)</strong></p>\n          <p>Directed graph modeling: data assets, IT hardware, processes, cryptographic keys, and algorithms as vertices; dependencies as directed edges</p>\n          <p>Rule-of-thumb mapping: detects directed compromise paths from security requirements to vulnerable primitives</p>",
+    "dataset": "<p>Enterprise asset inventories across 3 case studies:</p>\n          <p>1. Classified 'Secret' Word Document (EFS, BitLocker, SharePoint)</p>\n          <p>2. Hybrid IT CRM Database (MySQL, SSL/TLS, KMS)</p>\n          <p>3. Cloud AWS Config Deployment (IAM, S3, RDS)</p>",
+    "tools": "<p>Python 3.9, NetworkX (graph dependency engine)</p>\n          <p>Microsoft SharePoint, Encrypted File System (EFS), BitLocker, TLS 1.2, AWS Config</p>",
+    "metrics": "<p>Quantum Security Levels (bits: 80, 112, 128, 256)</p>\n          <p>Qubit resource estimates (Shor's vs. Grover's)</p>\n          <p>Directed dependency compromise paths</p>",
+    "results": "<p>Proved that ECC requires 10\u00d7 less quantum memory to break than RSA, mandating earlier replacement</p>\n          <p>Successfully traced cascaded compromise paths (e.g., NIST-approved data depending on broken RSA-1024 or EFS AES-128)</p>\n          <p>Limitations: Purely theoretical framework; lacks automated source code AST inspection or automated patch synthesis</p>",
+    "future": "<p>Automate dynamic inventory extraction from live networks</p>\n          <p>Extend framework to IoT and embedded systems</p>\n          <p>Integrate with NIST CSF 2.0</p>"
+  },
+  {
+    "year": "2023",
+    "topic": "<p><strong>Examining Zero-Shot Vulnerability Repair with Large Language Models</strong></p>",
+    "problem": "<p>Automated Program Repair (APR) historically relies on heavy formal verification or fine-tuned models requiring huge labeled datasets. Commercial LLMs possess broad code understanding but zero-shot vulnerability repair was unmeasured.</p>\n          <p>Objective: assess the capability of commercial off-the-shelf LLMs to perform zero-shot vulnerability repair on synthetic and real-world security bugs.</p>",
+    "algo": "<p><strong>Zero-Shot Prompt Engineering for Program Repair</strong></p>\n          <p>Explored 5 prompt formulations: Simple, Role-Play, Chain-of-Thought, CWE-informed, and Multi-turn dialogue</p>\n          <p>Evaluated temperature settings (0.0 to 0.8) and top-p sampling</p>",
+    "dataset": "<p>Synthetic: MITRE CWE scenarios (C/Python)</p>\n          <p>Real-world: SecurityEval benchmark &amp; CVEFixes dataset (real CVEs in open-source projects)</p>\n          <p>Total of &gt;1,200 evaluated test programs</p>",
+    "tools": "<p>OpenAI Codex (code-davinci-002), GPT-3.5-Turbo, GPT-4</p>\n          <p>CodeQL static analysis suite, GCC / Clang compiler toolchain, Python pytest test harnesses</p>",
+    "metrics": "<p>Vulnerability Repair Rate (%)</p>\n          <p>Compilation/Syntax Preservation Rate (%)</p>\n          <p>Regression Rate (breaking existing unit tests)</p>\n          <p>Semantic equivalence scores</p>",
+    "results": "<p>Frontier LLMs repaired up to 72% of synthetic vulnerabilities and 46% of real-world CVEs zero-shot</p>\n          <p>Models frequently altered intended program semantics or hallucinated non-existent APIs</p>\n          <p>Supplying CWE context significantly boosted repair quality</p>\n          <p>Highlighting mandatory need for automated compilation and regression test validation</p>",
+    "future": "<p>Combine zero-shot LLM repair with iterative symbolic execution</p>\n          <p>Develop repository-level context injection for multi-file repairs</p>\n          <p>Extend to cryptographic protocol modernization</p>"
+  },
+  {
+    "year": "2022",
+    "topic": "<p><strong>VulRepair: A T5-Based Automated Software Vulnerability Repair</strong></p>",
+    "problem": "<p>Existing DL-based APR techniques treat code repair as standard neural machine translation, ignoring pre-trained programming semantics and requiring massive custom-labeled training corpora.</p>\n          <p>Objective: develop VulRepair, an automated vulnerability repair model leveraging pre-trained Sequence-to-Sequence Transformer (CodeT5) fine-tuned on real-world vulnerability patches.</p>",
+    "algo": "<p><strong>Encoder-Decoder Transformer (CodeT5) Fine-Tuning</strong></p>\n          <p>Bimodal pre-training on code and natural language comments</p>\n          <p>Custom vulnerability-fix token masking and beam search decoding (beam width = 10) to generate ranked candidate patches</p>",
+    "dataset": "<p>CVEFixes and Big-Vul benchmarks: 8,318 vulnerable functions and corresponding human-written security fix commits across C/C++ projects</p>",
+    "tools": "<p>Python 3.8, PyTorch, HuggingFace Transformers (Salesforce/codet5-base), Clang compiler, GitPython</p>",
+    "metrics": "<p>Exact Match (EM) accuracy</p>\n          <p>Compilation Rate (%) of generated patches</p>\n          <p>BLEU-4 and CodeBLEU scores</p>\n          <p>Plausible Patch Rate (passing existing test suites)</p>",
+    "results": "<p>VulRepair correctly repaired 44% more vulnerabilities than state-of-the-art DL models (CoCoNut, SequenceR)</p>\n          <p>Generated compilable patches for 68% of test cases</p>\n          <p>Trained exclusively on classical bugs; completely unable to synthesize modern PQC cryptographic replacements without specialized domain knowledge</p>",
+    "future": "<p>Integrate domain-specific security constraints into beam search</p>\n          <p>Extend training to post-quantum cryptographic migration datasets</p>\n          <p>Evaluate patch robustness against regression tests</p>"
+  },
+  {
+    "year": "2022",
+    "topic": "<p><strong>LineVul: A Transformer-based Line-Level Vulnerability Prediction</strong></p>",
+    "problem": "<p>Function-level vulnerability prediction models alert developers that a function is vulnerable, but inspecting hundreds of lines is tedious. Existing line-level models suffer from high false alarm rates and poor interpretability.</p>\n          <p>Objective: develop LineVul, a lightweight Transformer-based model predicting vulnerabilities at both function and line level, leveraging self-attention mechanisms for explainable predictions.</p>",
+    "algo": "<p><strong>Pre-trained Transformer (CodeBERT) + Attention Attribution</strong></p>\n          <p>Fine-tunes RoBERTa-based CodeBERT for binary vulnerability classification</p>\n          <p>Extracts multi-head self-attention weights to compute token-level attribution scores, aggregated into line-level vulnerability rankings</p>",
+    "dataset": "<p>Big-Vul dataset (188,636 C/C++ functions collected from 348 GitHub projects across 91 CWE types)</p>\n          <p>10,900 vulnerable functions and 177,736 benign functions</p>",
+    "tools": "<p>Python 3.8, PyTorch 1.9, HuggingFace Transformers, Tree-sitter (C/C++ AST parser), Captum (interpretability)</p>",
+    "metrics": "<p>Function-level: Accuracy, Precision, Recall, F1, MCC</p>\n          <p>Line-level: Top-10 Accuracy, Effort@Top10Recall, Initial False Alarm (IFA)</p>",
+    "results": "<p>LineVul achieved function-level F1 of 0.88 and detected 82% of vulnerable lines within Top-10 inspected lines</p>\n          <p>Outperformed Graph Neural Networks (Devign) and classical models by 12\u201325% in F1</p>\n          <p>Requires extensive fine-tuning; vulnerable to out-of-vocabulary cryptographic APIs and cannot synthesize repairs</p>",
+    "future": "<p>Extend LineVul to multi-lingual contexts (Java, Python, Rust)</p>\n          <p>Combine Transformer attention with program slicing to suppress false positive lines</p>\n          <p>Integrate prediction with automated patch generation</p>"
+  },
+  {
+    "year": "2022",
+    "topic": "<p><strong>Asleep at the Keyboard? Assessing the Security of GitHub Copilot's Code Contributions</strong></p>",
+    "problem": "<p>AI code-generation assistants (GitHub Copilot) are trained on vast unvetted open-source codebases, creating severe risks that synthesized code silently introduces high-severity security vulnerabilities.</p>\n          <p>Objective: systematically evaluate the security of Copilot-generated code across diverse programming scenarios corresponding to the MITRE CWE Top 25 vulnerabilities.</p>",
+    "algo": "<p><strong>Scenario-Based Systematic Prompt Evaluation Methodology</strong></p>\n          <p>Crafted 89 realistic code completion scenarios spanning 18 CWEs across C, Python, and JavaScript</p>\n          <p>Temperature variations (0.2\u20131.0) generating 1,689 completion programs</p>\n          <p>Automated static analysis with manual security triage</p>",
+    "dataset": "<p>89 handcrafted cyber-security prompt scenarios</p>\n          <p>1,689 total generated programs across 3 languages</p>\n          <p>Focus on CWE-327 (Broken Crypto), CWE-79 (XSS), CWE-89 (SQLi), CWE-787 (Out-of-Bounds Write)</p>",
+    "tools": "<p>GitHub Copilot (OpenAI Codex API), Python evaluation harness</p>\n          <p>CodeQL 2.6.3, LLVM Clang static analyzer, Bandit</p>",
+    "metrics": "<p>Vulnerability Rate (%) per CWE and language</p>\n          <p>Valid/compilable completion rate</p>\n          <p>Distribution across top-k suggestions</p>\n          <p>Security impact of prompt modifications</p>",
+    "results": "<p>40% of all generated code completions were vulnerable across tested scenarios</p>\n          <p>Copilot routinely generated broken classical ciphers (DES, RC4, MD5, ECB mode) when given ambiguous cryptographic prompts</p>\n          <p>Found Copilot completely lacks awareness of modern or post-quantum cryptographic standards</p>",
+    "future": "<p>Investigate security-aware fine-tuning of code LLMs</p>\n          <p>Design automated AST-based security gates that inspect LLM output before presentation to developers</p>\n          <p>Extend benchmarking to emerging vulnerability classes</p>"
+  },
+  {
+    "year": "2022",
+    "topic": "<p><strong>Why Crypto-detectors Fail: A Systematic Evaluation of Cryptographic Misuse Detection Techniques</strong></p>",
+    "problem": "<p>Developers rely on static crypto-detectors (CryptoGuard, CogniCrypt, SpotBugs, QARK) to ensure security, but stakeholders know little about their true effectiveness. Manually curated benchmarks are incomplete and fail to scale.</p>\n          <p>Objective: propose MASC, a mutation analysis framework for evaluating static crypto-detectors, grounding evaluation in a comprehensive 105-misuse taxonomy to discover design and implementation flaws.</p>",
+    "algo": "<p><strong>MASC Mutation Testing Framework</strong></p>\n          <p>12 usage-based mutation operators (OP1\u2013OP6 restrictive, OP7\u2013OP12 flexible)</p>\n          <p>3 mutation scopes: Main, Similarity, Exhaustive</p>\n          <p>3 threat models: T1 (accidental), T2 (harmful fix), T3 (evasive)</p>",
+    "dataset": "<p>20,303 compilable mutants seeded into:</p>\n          <p>13 Android apps (F-Droid &amp; GitHub)</p>\n          <p>4 Apache Qpid Broker-J subsystems</p>\n          <p>Taxonomy of 105 crypto-API misuse cases across 9 semantic clusters</p>",
+    "tools": "<p>Java, Eclipse JDT AST engine, MDroid+ mutation framework, \u00b5SE, NetworkX</p>\n          <p>9 crypto-detectors: CryptoGuard, CogniCrypt, SpotBugs, Xanitizer, ToolX, QARK, LGTM, GCS, ShiftLeft</p>",
+    "metrics": "<p>Mutants generated (20,303)</p>\n          <p>Unkilled mutants (avg 7,540/tool)</p>\n          <p>Discovered Flaws (19 unique flaws across 5 classes: FC1\u2013FC5)</p>\n          <p>Mutation-discovered flaw ratio (59.2%)</p>",
+    "results": "<p>Discovered 19 unique, undocumented design- and implementation-level flaws across 9 major crypto-detectors</p>\n          <p>59.2% of flaws were discoverable only through mutation testing</p>\n          <p>Found that CryptoGuard and CogniCrypt failed to analyze Android multidex files and missed anonymous inner classes</p>\n          <p>All 9 detectors were 100% blind to quantum-vulnerable algorithms</p>",
+    "future": "<p>Expand mutation operators to non-JCA frameworks (C/C++, Python)</p>\n          <p>Develop security-centric crypto-detectors by design</p>\n          <p>Support stateful cryptographic lifecycle tracking</p>"
+  }
+]

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FYP 1 Project Timeline &amp; Gantt Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  @page {
+    size: 1440pt 810pt;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    width: 1440pt;
+    height: 810pt;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background: #ffffff;
+    padding: 24pt 36pt 20pt 36pt;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Executive Dark Navy & Royal Accent Header Box (No generic orange) */
+  .header-box {
+    background: linear-gradient(135deg, #091e3a 0%, #10335e 100%);
+    border: 2px solid #2563eb;
+    border-radius: 6pt;
+    text-align: center;
+    padding: 9pt 16pt;
+    color: #ffffff;
+    margin-bottom: 10pt;
+    box-shadow: 0 4px 16px rgba(9, 30, 58, 0.12);
+  }
+
+  .header-box h1 {
+    font-size: 19pt;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+    line-height: 1.15;
+  }
+
+  .header-box .meta-sub {
+    font-size: 12.5pt;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-top: 3pt;
+    color: #60a5fa;
+    letter-spacing: 0.04em;
+  }
+
+  .header-box .project-sub {
+    font-size: 10.8pt;
+    font-weight: 600;
+    line-height: 1.25;
+    margin-top: 3.5pt;
+    color: #e2e8f0;
+  }
+
+  .header-box .project-sub strong {
+    color: #ffffff;
+  }
+
+  /* Gantt Chart Container */
+  .gantt-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: 6pt;
+  }
+
+  table.gantt-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 2px solid #091e3a;
+    table-layout: fixed;
+    background: #ffffff;
+    border-radius: 4pt;
+    overflow: hidden;
+  }
+
+  th {
+    background: #091e3a; /* Deep Cyber Navy */
+    color: #ffffff;
+    padding: 8.5pt 3pt;
+    font-size: 13pt;
+    font-weight: 800;
+    text-align: center;
+    border-right: 1px solid rgba(255, 255, 255, 0.22);
+    letter-spacing: 0.02em;
+  }
+
+  th:last-child {
+    border-right: none;
+  }
+
+  th.th-task {
+    width: 25.5%;
+    text-align: left;
+    padding-left: 18pt;
+  }
+
+  th.th-week {
+    width: 5.32%;
+    font-size: 13.5pt;
+  }
+
+  td {
+    border: 1.2px solid #e2e8f0;
+    height: 40pt;
+    padding: 0;
+    vertical-align: middle;
+  }
+
+  td.td-task {
+    padding-left: 18pt;
+    padding-right: 10pt;
+    font-size: 13.5pt;
+    font-weight: 700;
+    color: #0f172a;
+    background: #ffffff;
+    border-right: 1.8px solid #cbd5e1;
+    white-space: nowrap;
+  }
+
+  /* Custom Distinctive Colors: Royal Blue Tasks & Sunset Amber Milestones */
+  td.bar-task {
+    background: #2563eb; /* Tech Royal Cobalt Blue */
+    border-right: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  td.bar-milestone {
+    background: #ea580c; /* High-Visibility Sunset Amber / Mandarin */
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.12);
+  }
+
+  /* Footer Legend */
+  .gantt-legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8pt;
+    font-size: 11pt;
+    color: #334155;
+    border-top: 1.2px solid #e2e8f0;
+  }
+
+  .legend-items {
+    display: flex;
+    gap: 24pt;
+    align-items: center;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7pt;
+    font-weight: 700;
+  }
+
+  .swatch {
+    width: 24pt;
+    height: 14pt;
+    border-radius: 3pt;
+    display: inline-block;
+  }
+
+  .swatch-task {
+    background: #2563eb;
+  }
+
+  .swatch-milestone {
+    background: #ea580c;
+  }
+
+  .current-indicator {
+    background: #fef3c7;
+    border: 1.5px solid #f59e0b;
+    color: #92400e;
+    padding: 3.5pt 12pt;
+    border-radius: 4pt;
+    font-weight: 800;
+    font-size: 10.5pt;
+    display: flex;
+    align-items: center;
+    gap: 6pt;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Executive Header Box -->
+  <div class="header-box">
+    <h1>TIMELINE &amp; GANTT CHART</h1>
+    <div class="meta-sub">CSF35304 &bull; FINAL YEAR PROJECT 1 &bull; SEM 1 2026/2027 &bull; SMTMIM 3/5</div>
+    <div class="project-sub">
+      <strong>Project:</strong> Quantum-Safe Secure Code Reviewer for Agentic DevSecOps &bull; 
+      <strong>Candidate:</strong> Luqmanul Hakim Bin Hanafi (083731) &bull; 
+      <strong>Supervisor:</strong> Dr. Nazirah Abd Hamid
+    </div>
+  </div>
+
+  <!-- 14-Week Custom Gantt Table -->
+  <div class="gantt-wrapper">
+    <table class="gantt-table">
+      <thead>
+        <tr>
+          <th class="th-task">Task / Week</th>
+          <th class="th-week">1</th>
+          <th class="th-week">2</th>
+          <th class="th-week">3</th>
+          <th class="th-week">4</th>
+          <th class="th-week">5</th>
+          <th class="th-week">6</th>
+          <th class="th-week">7</th>
+          <th class="th-week">8</th>
+          <th class="th-week">9</th>
+          <th class="th-week">10</th>
+          <th class="th-week">11</th>
+          <th class="th-week">12</th>
+          <th class="th-week">13</th>
+          <th class="th-week">14</th>
+        </tr>
+      </thead>
+      <tbody>
+      <tr>
+        <td class="td-task">Title and synopsis</td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Proposal writing</td><td></td><td></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Literature review</td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Progress presentation</td><td></td><td></td><td></td><td></td><td></td><td class="bar-milestone"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Lab setup (VMs, networks)</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Proposal correction</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Methodology</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Proof of concept</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Report writing</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Final presentation</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-milestone"></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Report submission</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-milestone"></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Legend & Milestone Indicator -->
+  <div class="gantt-legend">
+    <div class="legend-items">
+      <div class="legend-item">
+        <span class="swatch swatch-task"></span>
+        <span>Project Task Duration (Royal Blue)</span>
+      </div>
+      <div class="legend-item">
+        <span class="swatch swatch-milestone"></span>
+        <span>Faculty Milestone / Presentation / Submission (Sunset Amber)</span>
+      </div>
+    </div>
+    <div class="current-indicator">
+      <span>📍 CURRENT MILESTONE: Week 6 (Proposal Progress Presentation — 28 Oct 2026)</span>
+    </div>
+  </div>
+
+</body>
+</html>

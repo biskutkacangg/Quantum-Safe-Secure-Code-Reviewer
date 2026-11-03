@@ -1,4 +1,4 @@
-# 🛡️ Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+# 🛡️ Post-Quantum Cryptography-Based Secure Code Review Tool
 ## Production DevSecOps & AI Systems Architectural Blueprint
 
 > **System Classification**: Agentic Cyber Defence System (Track 1)  

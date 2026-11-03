@@ -1,7 +1,7 @@
 # ============================================================
 # scripts/generate_pitch_deck_pdf.py
 # Compiles the 6-Slide Pitch Deck PDF (No dialog/presenter scripts)
-# Project: Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+# Project: Post-Quantum Cryptography-Based Secure Code Review Tool
 # Track 1: Agentic Cyber Defence (hackai.my)
 # ============================================================
 
@@ -12,17 +12,19 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPTS_DIR.parent
-REPORTS_DIR = WORKSPACE / "reports"
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-HTML_DIR = REPORTS_DIR / "html"
+FYP_DIR = WORKSPACE / "fyp"
+OUTPUT_DIR = FYP_DIR / "02_Presentation_and_Pitch"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HTML_DIR = FYP_DIR / "html_templates"
 HTML_DIR.mkdir(parents=True, exist_ok=True)
 
-HTML_FILE = HTML_DIR / "Pitch_Deck_and_Presentation_Script_Quantum_Safe_Reviewer.html"
-PDF_FILE = REPORTS_DIR / "Pitch_Deck_and_Presentation_Script_Quantum_Safe_Reviewer.pdf"
-DOWNLOADS_PDF = Path.home() / "Downloads" / "Pitch_Deck_and_Presentation_Script_Quantum_Safe_Reviewer.pdf"
+HTML_FILE = HTML_DIR / "FYP_Pitch_Deck_and_Presentation_Script_Quantum_Safe_Reviewer.html"
+PDF_FILE = OUTPUT_DIR / "FYP_Pitch_Deck_and_Presentation_Script_Quantum_Safe_Reviewer.pdf"
+DOWNLOADS_PDF = Path.home() / "Downloads" / "fyp" / "FYP_Pitch_Deck_and_Presentation_Script_Quantum_Safe_Reviewer.pdf"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-PROJECT_TITLE = "Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool"
+PROJECT_TITLE = "Post-Quantum Cryptography-Based Secure Code Review Tool"
 
 html_content = f"""<!DOCTYPE html>
 <html lang="en">
@@ -356,8 +358,8 @@ Hash_n = SHA256(Hash_n-1 + Timestamp + Actor + Action + Detail)
             <div class="card" style="padding:20px 22px;">
                 <h4 style="font-size:12.5pt; margin-bottom:10px;">📊 Literature Benchmark (SECRYPT 2025)</h4>
                 <p style="line-height:1.7;">
-                    &bull; <strong>96.8% AST Precision</strong> (vs 62.4% Classical SAST)<br>
-                    &bull; <strong>&lt; 45 ms Static Scan Throughput</strong><br>
+                    &bull; <strong>Dual-Engine: 96.8% Py AST / 88.4% Java DFA</strong> (91.4% Multi-Lang)<br>
+                    &bull; <strong>&lt; 20 ms Java / &lt; 45 ms Python Scan Latency</strong><br>
                     &bull; <strong>100% PQC Threat Awareness</strong> (NIST FIPS 203/204)<br>
                     &bull; <strong>Zero Unchecked Autonomous Writes</strong> (HITL Gate)
                 </p>

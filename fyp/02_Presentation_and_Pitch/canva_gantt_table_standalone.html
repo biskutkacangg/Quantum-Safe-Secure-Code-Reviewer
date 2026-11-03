@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FYP 1 Gantt Chart Table Only</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  @page {
+    size: 1200px 420px;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    width: 1200px;
+    height: 420px;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  table.gantt-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 2px solid #091e3a;
+    table-layout: fixed;
+    background: #ffffff;
+  }
+
+  th {
+    background: #091e3a; /* Deep Cyber Navy */
+    color: #ffffff;
+    padding: 9px 3px;
+    font-size: 13.5px;
+    font-weight: 800;
+    text-align: center;
+    border-right: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  th:last-child {
+    border-right: none;
+  }
+
+  th.th-task {
+    width: 25.5%;
+    text-align: left;
+    padding-left: 16px;
+  }
+
+  th.th-week {
+    width: 5.32%;
+    font-size: 13.5px;
+  }
+
+  td {
+    border: 1px solid #e2e8f0;
+    height: 31px;
+    padding: 0;
+    vertical-align: middle;
+  }
+
+  td.td-task {
+    padding-left: 16px;
+    padding-right: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #ffffff;
+    border-right: 1.5px solid #cbd5e1;
+    white-space: nowrap;
+  }
+
+  td.bar-task {
+    background: #2563eb; /* Royal Cobalt Blue */
+    border-right: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  td.bar-milestone {
+    background: #ea580c; /* Sunset Amber */
+  }
+</style>
+</head>
+<body>
+
+  <table class="gantt-table">
+    <thead>
+      <tr>
+        <th class="th-task">Task / Week</th>
+        <th class="th-week">1</th>
+        <th class="th-week">2</th>
+        <th class="th-week">3</th>
+        <th class="th-week">4</th>
+        <th class="th-week">5</th>
+        <th class="th-week">6</th>
+        <th class="th-week">7</th>
+        <th class="th-week">8</th>
+        <th class="th-week">9</th>
+        <th class="th-week">10</th>
+        <th class="th-week">11</th>
+        <th class="th-week">12</th>
+        <th class="th-week">13</th>
+        <th class="th-week">14</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="td-task">Title and synopsis</td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Proposal writing</td><td></td><td></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Literature review</td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Progress presentation</td><td></td><td></td><td></td><td></td><td></td><td class="bar-milestone"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Lab setup (VMs, networks)</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Proposal correction</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Methodology</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Proof of concept</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td></td><td></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Report writing</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-task"></td><td class="bar-task"></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Final presentation</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-milestone"></td><td></td>
+      </tr>
+      <tr>
+        <td class="td-task">Report submission</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bar-milestone"></td>
+      </tr>
+    </tbody>
+  </table>
+
+</body>
+</html>

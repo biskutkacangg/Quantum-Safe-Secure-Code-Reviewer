@@ -1,4 +1,4 @@
-# 🛡️ Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+# 🛡️ Post-Quantum Cryptography-Based Secure Code Review Tool
 
 > **Track 1: Agentic Cyber Defence** — An AI-powered static analysis agent that detects quantum-vulnerable cryptographic primitives in Python/Java source code, generates NIST-standardised ML-KEM & ML-DSA migration patches, and enforces Human-in-the-Loop approval with a complete audit trail.
 
@@ -171,11 +171,14 @@ hackathon-cybersecurity-agents/
 ├── requirements.txt                # Python dependencies
 ├── pqc_config.yaml                 # Cryptographic policy & PQC configuration
 ├── .env.example                    # Environment variable template
-├── pqc_agent/                      # Core agent package (tools, state, graph, audit, cli)
-├── reports/                        # Publication-grade PDFs & HTML research deliverables
-│   ├── PQC_Model_Parameters_and_Results_Paper_Comparison.pdf   # Literature Review (Google Scholar 2020–2025)
-│   └── PQC_Vulnerabilities_and_Replacements_Catalog.pdf        # Deprecated Algorithms & NIST Targets Catalog
-├── scripts/                        # PDF & report build scripts (generate_all_reports.py)
+├── fyp/                            # Master FYP Research, Proposal & Presentation Deliverables
+│   ├── 01_Proposals_and_Architecture/  # Proposal documents and technical framework dossiers
+│   ├── 02_Presentation_and_Pitch/     # 15-Slide defense slides (.pdf & .pptx), AST deck, posters
+│   ├── 03_Literature_and_Benchmarks/   # Main paper dossier vs SECRYPT 2025, benchmark tables, catalog
+│   ├── 04_Notes_and_Audits/            # Nota Ringkas study guide and SHA-256 Merkle audit ledger
+│   ├── 05_Reference_Papers/            # 10 Peer-reviewed anchor papers (SECRYPT 2025, IEEE S&P, ACM CCS)
+│   └── html_templates/                 # Headless browser rendering templates
+├── scripts/                        # Automated PDF & PPTX compilers for fyp/ deliverables
 ├── tests/                          # Automated unit & E2E verification test suites
 ├── docs/                           # Architectural blueprints & engineering specifications
 ├── sample_files/                   # Intentionally vulnerable test code (Python / Java)

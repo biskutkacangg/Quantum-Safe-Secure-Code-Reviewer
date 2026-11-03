@@ -1,14 +1,14 @@
 # 📁 Project Structure & Organization Guide
-## Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+## Post-Quantum Cryptography-Based Secure Code Review Tool
 
-This document provides a clean, comprehensive, file-by-file breakdown of the **Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool** repository. All files are organized into dedicated, logical directories for maximum clarity, maintainability, and ease of access.
+This document provides a clean, comprehensive, file-by-file breakdown of the **Post-Quantum Cryptography-Based Secure Code Review Tool** repository. All files are organized into dedicated, logical directories for maximum clarity, maintainability, and ease of access.
 
 ---
 
 ## 🗺️ High-Level Directory Tree
 
 ```
-Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool/
+Post-Quantum Cryptography-Based Secure Code Review Tool/
 │
 ├── pqc_agent/                               # CORE AGENT PYTHON PACKAGE
 │   ├── __init__.py                          # Package initialization & public API exports

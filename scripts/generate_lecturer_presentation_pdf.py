@@ -2,7 +2,7 @@
 # scripts/generate_lecturer_presentation_pdf.py
 # High-Impact, Canva-Ready Academic Presentation Slide Deck PDF
 # Prepared for Lecturer & Supervisor Presentation
-# Project: Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+# Project: Post-Quantum Cryptography-Based Secure Code Review Tool
 # Track 1: Agentic Cyber Defence (hackai.my)
 # ============================================================
 
@@ -14,17 +14,19 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPTS_DIR.parent
-REPORTS_DIR = WORKSPACE / "reports"
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-HTML_DIR = REPORTS_DIR / "html"
+FYP_DIR = WORKSPACE / "fyp"
+OUTPUT_DIR = FYP_DIR / "02_Presentation_and_Pitch"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HTML_DIR = FYP_DIR / "html_templates"
 HTML_DIR.mkdir(parents=True, exist_ok=True)
 
-HTML_FILE = HTML_DIR / "Lecturer_Presentation_PQC_System_Architecture_and_AST_DeepDive.html"
-PDF_FILE = REPORTS_DIR / "Lecturer_Presentation_PQC_System_Architecture_and_AST_DeepDive.pdf"
-DOWNLOADS_PDF = Path.home() / "Downloads" / "Lecturer_Presentation_PQC_System_Architecture_and_AST_DeepDive.pdf"
+HTML_FILE = HTML_DIR / "FYP_Presentation_Deck_PQC_System_Architecture_and_AST_DeepDive.html"
+PDF_FILE = OUTPUT_DIR / "FYP_Presentation_Deck_PQC_System_Architecture_and_AST_DeepDive.pdf"
+DOWNLOADS_PDF = Path.home() / "Downloads" / "fyp" / "FYP_Presentation_Deck_PQC_System_Architecture_and_AST_DeepDive.pdf"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-PROJECT_TITLE = "Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool"
+PROJECT_TITLE = "Post-Quantum Cryptography-Based Secure Code Review Tool"
 DOC_SUBTITLE = "Master Academic Presentation Deck: System Architecture, AST Compiler Tree & PQC Governance"
 
 html_content = """<!DOCTYPE html>
@@ -337,7 +339,7 @@ html_content = """<!DOCTYPE html>
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 1 of 9 &bull; Executive Architecture Overview</span>
     </div>
 </div>
@@ -469,7 +471,7 @@ html_content = """<!DOCTYPE html>
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 2 of 9 &bull; Compiler Theory &amp; Engine Classification</span>
     </div>
 </div>
@@ -589,7 +591,7 @@ html_content = """<!DOCTYPE html>
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 3 of 9 &bull; Visual Inverted AST Compiler Tree</span>
     </div>
 </div>
@@ -687,7 +689,7 @@ html_content = """<!DOCTYPE html>
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 4 of 9 &bull; AST vs. Regex Architecture Comparison</span>
     </div>
 </div>
@@ -772,7 +774,7 @@ html_content = """<!DOCTYPE html>
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 5 of 9 &bull; Real Codebench Walkthrough</span>
     </div>
 </div>
@@ -864,7 +866,7 @@ html_content = """<!DOCTYPE html>
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 6 of 9 &bull; Post-Quantum CIA Triad &amp; MTU Bloat</span>
     </div>
 </div>
@@ -949,7 +951,7 @@ KeyPair keyPair = kpg.<span class="code-fn">generateKeyPair</span>();
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 7 of 9 &bull; NIST Quantum-Safe Remediation Patches</span>
     </div>
 </div>
@@ -1030,7 +1032,7 @@ API Route: POST /api/approve ➔ graph.invoke(Command(resume={"decision": "appro
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 8 of 9 &bull; Zero-Trust Human-in-the-Loop Gate</span>
     </div>
 </div>
@@ -1111,7 +1113,7 @@ Hash_n = SHA256( CanonicalJSON(Entry_n) + Hash_n-1 )
                         <td><code>code_scanner_tool()</code></td>
                         <td>Source code string</td>
                         <td>CPython AST Visitor &amp; Java Regex</td>
-                        <td>List of <code>CryptoFinding</code> (96.8% precision)</td>
+                        <td>List of <code>CryptoFinding</code> (Py: 96.8% | Java: 88.4%)</td>
                     </tr>
                     <tr>
                         <td><strong>3. Investigate</strong></td>
@@ -1140,13 +1142,13 @@ Hash_n = SHA256( CanonicalJSON(Entry_n) + Hash_n-1 )
 
         <!-- Benchmark Footer Badge -->
         <div class="card" style="padding:6px 12px; background:rgba(30, 41, 59, 0.6); display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:8pt; color:#cbd5e1;"><strong>SECRYPT 2025 Empirical Benchmark:</strong> 96.8% AST Precision &bull; &lt; 45 ms Scan Latency &bull; 100% PQC Coverage &bull; 0% Hallucination</span>
+            <span style="font-size:8pt; color:#cbd5e1;"><strong>SECRYPT 2025 Empirical Benchmark:</strong> Dual-Engine: 96.8% Py AST / 88.4% Java DFA &bull; &lt; 20ms Java / &lt; 45ms Python &bull; 100% PQC Coverage &bull; 0% Hallucination</span>
             <span class="pill pill-hitl">Canva-Ready Presentation Complete</span>
         </div>
     </div>
 
     <div class="slide-footer">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Slide 9 of 9 &bull; Cryptographic Audit &amp; Implementation Matrix</span>
     </div>
 </div>

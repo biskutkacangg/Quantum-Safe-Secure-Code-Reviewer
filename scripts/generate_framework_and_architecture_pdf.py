@@ -3,7 +3,7 @@
 # Compiles a High-Impact, Publication-Grade Academic Dossier
 # Topic: System Framework & Multi-Agent Architecture
 # Prepared for Academic Supervisor / Doctor Presentation
-# Project: Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+# Project: Post-Quantum Cryptography-Based Secure Code Review Tool
 # ============================================================
 
 import re
@@ -14,17 +14,19 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPTS_DIR.parent
-REPORTS_DIR = WORKSPACE / "reports"
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-HTML_DIR = REPORTS_DIR / "html"
+FYP_DIR = WORKSPACE / "fyp"
+OUTPUT_DIR = FYP_DIR / "01_Proposals_and_Architecture"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HTML_DIR = FYP_DIR / "html_templates"
 HTML_DIR.mkdir(parents=True, exist_ok=True)
 
-HTML_FILE = HTML_DIR / "System_Framework_and_Architecture_Dossier.html"
-PDF_FILE = REPORTS_DIR / "System_Framework_and_Architecture_Dossier.pdf"
-DOWNLOADS_PDF = Path.home() / "Downloads" / "System_Framework_and_Architecture_Dossier.pdf"
+HTML_FILE = HTML_DIR / "FYP_System_Framework_and_Architecture_Dossier.html"
+PDF_FILE = OUTPUT_DIR / "FYP_System_Framework_and_Architecture_Dossier.pdf"
+DOWNLOADS_PDF = Path.home() / "Downloads" / "fyp" / "FYP_System_Framework_and_Architecture_Dossier.pdf"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-PROJECT_TITLE = "Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool"
+PROJECT_TITLE = "Post-Quantum Cryptography-Based Secure Code Review Tool"
 DOC_SUBTITLE = "Technical Dossier: System Framework & Multi-Agent Architecture Specification"
 
 html_content = f"""<!DOCTYPE html>
@@ -687,12 +689,12 @@ html_content = f"""<!DOCTYPE html>
             </div>
             <div class="grid-4col" style="margin-bottom:0;">
                 <div style="text-align:center; background:#ffffff; border:1px solid #cbd5e1; border-radius:4px; padding:3px;">
-                    <div style="font-size:10pt; font-weight:900; color:#059669;">96.8%</div>
-                    <div style="font-size:5.5pt; font-weight:700; color:#64748b; text-transform:uppercase;">AST Precision (vs 62.4% SAST)</div>
+                    <div style="font-size:9.5pt; font-weight:900; color:#059669;">96.8% / 88.4%</div>
+                    <div style="font-size:5.3pt; font-weight:700; color:#64748b; text-transform:uppercase;">Py AST / Java DFA Precision</div>
                 </div>
                 <div style="text-align:center; background:#ffffff; border:1px solid #cbd5e1; border-radius:4px; padding:3px;">
-                    <div style="font-size:10pt; font-weight:900; color:#0284c7;">&lt; 45 ms</div>
-                    <div style="font-size:5.5pt; font-weight:700; color:#64748b; text-transform:uppercase;">Static Scan Throughput</div>
+                    <div style="font-size:9.5pt; font-weight:900; color:#0284c7;">&lt; 20ms / &lt; 45ms</div>
+                    <div style="font-size:5.3pt; font-weight:700; color:#64748b; text-transform:uppercase;">Java / Py Scan Latency</div>
                 </div>
                 <div style="text-align:center; background:#ffffff; border:1px solid #cbd5e1; border-radius:4px; padding:3px;">
                     <div style="font-size:10pt; font-weight:900; color:#4f46e5;">100%</div>

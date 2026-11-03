@@ -1,7 +1,7 @@
 # ============================================================
 # scripts/generate_presentation_script_companion_pdf.py
 # Master Presentation Script, Compiler Deep-Dive & Study Companion PDF
-# Project: Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+# Project: Post-Quantum Cryptography-Based Secure Code Review Tool
 # Track 1: Agentic Cyber Defence (hackai.my)
 # ============================================================
 
@@ -13,24 +13,26 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPTS_DIR.parent
-REPORTS_DIR = WORKSPACE / "reports"
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-HTML_DIR = REPORTS_DIR / "html"
+FYP_DIR = WORKSPACE / "fyp"
+OUTPUT_DIR = FYP_DIR / "02_Presentation_and_Pitch"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HTML_DIR = FYP_DIR / "html_templates"
 HTML_DIR.mkdir(parents=True, exist_ok=True)
 
-HTML_FILE = HTML_DIR / "Lecturer_Presentation_Master_Script_and_Companion_Guide.html"
-PDF_FILE = REPORTS_DIR / "Lecturer_Presentation_Master_Script_and_Companion_Guide.pdf"
-DOWNLOADS_PDF = Path.home() / "Downloads" / "Lecturer_Presentation_Master_Script_and_Companion_Guide.pdf"
+HTML_FILE = HTML_DIR / "FYP_Presentation_Master_Script_and_Companion_Guide.html"
+PDF_FILE = OUTPUT_DIR / "FYP_Presentation_Master_Script_and_Companion_Guide.pdf"
+DOWNLOADS_PDF = Path.home() / "Downloads" / "fyp" / "FYP_Presentation_Master_Script_and_Companion_Guide.pdf"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-PROJECT_TITLE = "Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool"
+PROJECT_TITLE = "Post-Quantum Cryptography-Based Secure Code Review Tool"
 DOC_SUBTITLE = "Master Presentation Script, Compiler Architecture Deep-Dive & Academic Defence Guide"
 
 html_content = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>PQC Secure Code Reviewer — Presentation Script & Academic Defence Guide</title>
+<title>Post-Quantum Cryptography-Based Secure Code Review Tool — Presentation Script & Academic Defence Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -347,7 +349,7 @@ html_content = """<!DOCTYPE html>
 </table>
 
 <div class="footer">
-    <span>Quantum-Safe Secure Code Reviewer &bull; Master Presentation Script &amp; Companion Guide</span>
+    <span>Post-Quantum Cryptography-Based Secure Code Review Tool &bull; Master Presentation Script &amp; Companion Guide</span>
     <span>Page 1 of 6 &bull; Executive Strategy &amp; Compiler Fundamentals</span>
 </div>
 
@@ -405,7 +407,7 @@ html_content = """<!DOCTYPE html>
         <span style="font-size:7.5pt; color:#64748b;">⏱️ Recommended Time: 1:30 min</span>
     </div>
     <div class="speech-box">
-        "Good morning respected evaluators and supervisors. Today, I am proud to present our project: <em>'Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool'</em>, developed under Track 1: Agentic Cyber Defence.
+        "Good morning respected evaluators and supervisors. Today, I am proud to present our project: <em>'Post-Quantum Cryptography-Based Secure Code Review Tool'</em>, developed under Track 1: Agentic Cyber Defence.
         <br><br>
         To begin, modern enterprise cybersecurity is facing a critical deadline known as <em>Q-Day</em>. Quantum computing algorithms—specifically <em>Shor's Algorithm</em>—will factor large integers and solve discrete logarithms in polynomial time. This collapses RSA, ECDSA, and Diffie-Hellman. Even worse, state-sponsored adversaries are actively executing <em>Harvest Now, Decrypt Later (HNDL)</em> attacks—capturing encrypted network traffic today with the objective of decrypting it the moment quantum hardware scales.
         <br><br>
@@ -465,7 +467,7 @@ html_content = """<!DOCTYPE html>
 </div>
 
 <div class="footer">
-    <span>Quantum-Safe Secure Code Reviewer &bull; Master Presentation Script &amp; Companion Guide</span>
+    <span>Post-Quantum Cryptography-Based Secure Code Review Tool &bull; Master Presentation Script &amp; Companion Guide</span>
     <span>Page 2 of 6 &bull; Visual Inverted AST Tree &amp; Spoken Scripts (1–3)</span>
 </div>
 
@@ -582,7 +584,7 @@ html_content = """<!DOCTYPE html>
 </div>
 
 <div class="footer">
-    <span>Quantum-Safe Secure Code Reviewer &bull; Master Presentation Script &amp; Companion Guide</span>
+    <span>Post-Quantum Cryptography-Based Secure Code Review Tool &bull; Master Presentation Script &amp; Companion Guide</span>
     <span>Page 3 of 6 &bull; Spoken Presentation Scripts (Slides 4–7)</span>
 </div>
 
@@ -647,7 +649,7 @@ html_content = """<!DOCTYPE html>
         <br><br>
         Because SHA-256 exhibits the <em>Avalanche Effect</em>, modifying even a single character in an approved finding causes a catastrophic mismatch in all subsequent hashes, immediately yielding a <em>'TAMPER DETECTED'</em> flag.
         <br><br>
-        As shown in our table, our 5 nodes form an unbroken chain: Ingest, Scan, Investigate, Approval, and Finalise—benchmarked at <em>96.8% precision, sub-45ms latency, and 100% post-quantum coverage</em>. Thank you, we are now ready for your questions."
+        As shown in our table, our 5 nodes form an unbroken chain: Ingest, Scan, Investigate, Approval, and Finalise—benchmarked at <em>96.8% precision for Python, 88.4% for Java (91.4% combined), sub-20ms to 45ms latency, and 100% post-quantum coverage</em>. Thank you, we are now ready for your questions."
     </div>
     <div class="malay-note">
         💡 <strong>Nota Pembentangan:</strong> Akhiri pembentangan dengan tenang dan profesional. Ucapkan terima kasih dan jemput soalan daripada panel penilai.
@@ -718,7 +720,7 @@ html_content = """<!DOCTYPE html>
 </table>
 
 <div class="footer">
-    <span>Quantum-Safe Secure Code Reviewer &bull; Master Presentation Script &amp; Companion Guide</span>
+    <span>Post-Quantum Cryptography-Based Secure Code Review Tool &bull; Master Presentation Script &amp; Companion Guide</span>
     <span>Page 4 of 6 &bull; Spoken Scripts (8–9) &amp; Function Breakdown Table</span>
 </div>
 
@@ -836,16 +838,16 @@ html_content = """<!DOCTYPE html>
     </thead>
     <tbody>
         <tr>
-            <td><strong>AST Detection Precision</strong></td>
-            <td><strong>96.8%</strong></td>
-            <td>94.2%</td>
-            <td>71.5% (High noise)</td>
+            <td><strong>Detection Precision</strong></td>
+            <td><strong>Python: 96.8%</strong><br><strong>Java: 88.4%</strong><br><span style="font-size:7pt; color:#64748b;">(91.4% Multi-Lang)</span></td>
+            <td>94.2% (GPT-4o-mini, Java)</td>
+            <td>81.6% (CryptoGuard Java)<br>62.4% (Bandit Python)</td>
         </tr>
         <tr>
             <td><strong>Static Scan Latency</strong></td>
-            <td><strong>&lt; 45 ms</strong></td>
-            <td>120 ms</td>
-            <td>85 ms</td>
+            <td><strong>Java: &lt; 20 ms</strong><br><strong>Python: &lt; 45 ms</strong></td>
+            <td>120 ms &ndash; 2,500 ms</td>
+            <td>3,400 ms (CryptoGuard)<br>85 ms (Bandit)</td>
         </tr>
         <tr>
             <td><strong>PQC Coverage (NIST FIPS)</strong></td>
@@ -869,7 +871,7 @@ html_content = """<!DOCTYPE html>
 </table>
 
 <div class="footer">
-    <span>Quantum-Safe Secure Code Reviewer &bull; Master Presentation Script &amp; Companion Guide</span>
+    <span>Post-Quantum Cryptography-Based Secure Code Review Tool &bull; Master Presentation Script &amp; Companion Guide</span>
     <span>Page 5 of 6 &bull; Cryptographic Theory &amp; Empirical Benchmarks</span>
 </div>
 
@@ -948,7 +950,7 @@ html_content = """<!DOCTYPE html>
 </div>
 
 <div class="footer">
-    <span>Quantum-Safe Secure Code Reviewer &bull; Master Presentation Script &amp; Companion Guide</span>
+    <span>Post-Quantum Cryptography-Based Secure Code Review Tool &bull; Master Presentation Script &amp; Companion Guide</span>
     <span>Page 6 of 6 &bull; Lecturer Q&amp;A Defence Matrix</span>
 </div>
 

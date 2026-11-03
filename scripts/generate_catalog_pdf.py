@@ -11,13 +11,15 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPTS_DIR.parent
-REPORTS_DIR = WORKSPACE / "reports"
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-HTML_DIR = REPORTS_DIR / "html"
+FYP_DIR = WORKSPACE / "fyp"
+OUTPUT_DIR = FYP_DIR / "03_Literature_and_Benchmarks"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HTML_DIR = FYP_DIR / "html_templates"
 HTML_DIR.mkdir(parents=True, exist_ok=True)
-HTML_FILE = HTML_DIR / "PQC_Vulnerabilities_and_Replacements_Catalog.html"
-PDF_FILE = REPORTS_DIR / "PQC_Vulnerabilities_and_Replacements_Catalog.pdf"
-DOWNLOADS_PDF = Path.home() / "Downloads" / "PQC_Vulnerabilities_and_Replacements_Catalog.pdf"
+HTML_FILE = HTML_DIR / "FYP_PQC_Vulnerabilities_and_Replacements_Catalog.html"
+PDF_FILE = OUTPUT_DIR / "FYP_PQC_Vulnerabilities_and_Replacements_Catalog.pdf"
+DOWNLOADS_PDF = Path.home() / "Downloads" / "fyp" / "FYP_PQC_Vulnerabilities_and_Replacements_Catalog.pdf"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 html_content = """<!DOCTYPE html>
@@ -234,7 +236,7 @@ html_content = """<!DOCTYPE html>
                 <div class="subtitle">Complete Inventory of Deprecated Algorithms &bull; NIST FIPS 203 / 204 Migration Targets</div>
             </div>
             <div class="meta-box">
-                <strong>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</strong><br>
+                <strong>Post-Quantum Cryptography-Based Secure Code Review Tool</strong><br>
                 Track 1: Agentic Cyber Defence &bull; Page 1 of 2
             </div>
         </div>

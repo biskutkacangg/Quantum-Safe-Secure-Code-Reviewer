@@ -1,5 +1,5 @@
 # Automated Test Suites
-**Project:** *Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool*
+**Project:** *Post-Quantum Cryptography-Based Secure Code Review Tool*
 
 This directory contains the automated test suites verifying the AST scanner, LangGraph state machine, HITL approval gates, and CIA Triad risk scoring.
 

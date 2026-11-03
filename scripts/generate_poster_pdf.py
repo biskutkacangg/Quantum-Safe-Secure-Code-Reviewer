@@ -11,18 +11,20 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPTS_DIR.parent
-REPORTS_DIR = WORKSPACE / "reports"
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-HTML_DIR = REPORTS_DIR / "html"
+FYP_DIR = WORKSPACE / "fyp"
+OUTPUT_DIR = FYP_DIR / "02_Presentation_and_Pitch"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HTML_DIR = FYP_DIR / "html_templates"
 HTML_DIR.mkdir(parents=True, exist_ok=True)
 
-HTML_FILE = HTML_DIR / "Digital_Poster_Quantum_Safe_Agent.html"
-PDF_FILE = REPORTS_DIR / "Digital_Poster_Quantum_Safe_Agent.pdf"
-DOWNLOADS_PDF = Path.home() / "Downloads" / "Digital_Poster_Quantum_Safe_Agent.pdf"
-POSTER_IMG = REPORTS_DIR / "Digital_Poster_Quantum_Safe_Agent.jpg"
+HTML_FILE = HTML_DIR / "FYP_Digital_Poster_Quantum_Safe_Agent.html"
+PDF_FILE = OUTPUT_DIR / "FYP_Digital_Poster_Quantum_Safe_Agent.pdf"
+DOWNLOADS_PDF = Path.home() / "Downloads" / "fyp" / "FYP_Digital_Poster_Quantum_Safe_Agent.pdf"
+POSTER_IMG = OUTPUT_DIR / "FYP_Digital_Poster_Quantum_Safe_Agent.jpg"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-PROJECT_TITLE = "Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool"
+PROJECT_TITLE = "Post-Quantum Cryptography-Based Secure Code Review Tool"
 
 img_uri = POSTER_IMG.resolve().as_uri()
 
@@ -226,12 +228,12 @@ html_content = f"""<!DOCTYPE html>
 
     <div class="metrics-strip">
         <div class="metric-item">
-            <span class="metric-val">96.8%</span>
-            <span class="metric-lbl">AST Precision</span>
+            <span class="metric-val">96.8% / 88.4%</span>
+            <span class="metric-lbl">Py AST / Java DFA Precision</span>
         </div>
         <div class="metric-item">
-            <span class="metric-val">&lt; 45 ms</span>
-            <span class="metric-lbl">Static Scan Latency</span>
+            <span class="metric-val">&lt; 20ms &ndash; 45ms</span>
+            <span class="metric-lbl">Dual Engine Latency</span>
         </div>
         <div class="metric-item">
             <span class="metric-val">FIPS 203/204</span>
@@ -248,7 +250,7 @@ html_content = f"""<!DOCTYPE html>
     </div>
 
     <div class="footer-bar">
-        <span>Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool</span>
+        <span>Post-Quantum Cryptography-Based Secure Code Review Tool</span>
         <span>Repository: biskutkacangg/Quantum-Safe-Secure-Code-Reviewer &bull; Hack@AI 2026</span>
     </div>
 </div>

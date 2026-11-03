@@ -2,7 +2,7 @@
 # scripts/generate_nota_ringkas_pdf.py
 # Generates a publication-grade A4 Portrait Study Companion PDF:
 # "NOTA RINGKAS ALL TERMS AND CODING"
-# Project: Design and Development of a Post-Quantum Cryptography-Based Secure Code Review Tool
+# Project: Post-Quantum Cryptography-Based Secure Code Review Tool
 # Track 1: Agentic Cyber Defence (hackai.my)
 # ============================================================
 
@@ -14,14 +14,16 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPTS_DIR.parent
-REPORTS_DIR = WORKSPACE / "reports"
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-HTML_DIR = REPORTS_DIR / "html"
+FYP_DIR = WORKSPACE / "fyp"
+OUTPUT_DIR = FYP_DIR / "04_Notes_and_Audits"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+HTML_DIR = FYP_DIR / "html_templates"
 HTML_DIR.mkdir(parents=True, exist_ok=True)
 
-HTML_FILE = HTML_DIR / "NOTA_RINGKAS_ALL_TERMS_AND_CODING.html"
-PDF_FILE = REPORTS_DIR / "NOTA_RINGKAS_ALL_TERMS_AND_CODING.pdf"
-DOWNLOADS_PDF = Path.home() / "Downloads" / "NOTA_RINGKAS_ALL_TERMS_AND_CODING.pdf"
+HTML_FILE = HTML_DIR / "FYP_Nota_Ringkas_All_Terms_and_Coding.html"
+PDF_FILE = OUTPUT_DIR / "FYP_Nota_Ringkas_All_Terms_and_Coding.pdf"
+DOWNLOADS_PDF = Path.home() / "Downloads" / "fyp" / "FYP_Nota_Ringkas_All_Terms_and_Coding.pdf"
 EDGE_EXE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 MAIN_TITLE = "NOTA RINGKAS ALL TERMS AND CODING"
@@ -789,7 +791,7 @@ html_content = f"""<!DOCTYPE html>
         ❓ Soalan 2: "Kalau saya letak perkataan RSA dalam komen, sistem awak detect tak?"
     </div>
     <div style="font-size:8.2pt; color:#334155;">
-        <strong>Jawapan:</strong> "Tidak sama sekali, Dr.! Kerana compiler CPython akan membuang semua komen semasa fasa membina pokok AST. Pokok AST hanya mengandungi baris arahan yang sebenar, jadi amaran palsu (*false positive*) daripada komen adalah 0%."
+        <strong>Jawapan:</strong> "Tidak sama sekali, Dr.! Untuk Python, compiler CPython membuang semua komen secara fizikal sebelum membina pokok AST, jadi nod komen langsung tidak wujud dalam ingatan (0% ralat komen). Manakala untuk Java, sistem kami mempunyai modul pra-penapis (<em>pre-filter</em>) yang memadam blok komen <code>/* ... */</code> dan garisan <code>//</code> sebelum teks dipadankan dengan corak JCA. Jadi kedua-dua bahasa dilindungi sepenuhnya daripada kekeliruan komen!"
     </div>
 </div>
 

@@ -40,7 +40,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=20261210">
 </head>
 <body class="bg-space text-slate-100 min-h-screen flex flex-col">
 
@@ -205,16 +205,6 @@
             <span>Admin Console</span>
           </button>
 
-          <!-- Links -->
-          <a href="/reports/interactive_poster.html" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
-            <i data-lucide="layout-template" class="w-3.5 h-3.5 text-cyan-400"></i>
-            <span>Poster</span>
-          </a>
-          <a href="/reports/System_Framework_and_Architecture_Dossier.pdf" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
-            <i data-lucide="file-text" class="w-3.5 h-3.5 text-purple-400"></i>
-            <span>Dossier</span>
-          </a>
-
           <!-- Reset -->
           <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -340,31 +330,6 @@
             <textarea id="source-code-editor" class="w-full h-44 bg-slate-950 font-mono text-xs p-3 rounded-lg border border-slate-800 focus:border-cyan-500 focus:outline-none text-slate-200 resize-y" placeholder="Paste source code to scan..."></textarea>
           </div>
 
-          <!-- Agent Configuration Accordion -->
-          <div class="border border-slate-800 rounded-lg p-3 bg-slate-900/30 space-y-2.5">
-            <div class="flex items-center justify-between text-xs text-slate-300 font-semibold">
-              <span class="flex items-center gap-1.5">
-                <i data-lucide="sliders" class="w-3.5 h-3.5 text-purple-400"></i>
-                <span>Agent Reasoning Parameters</span>
-              </span>
-              <span class="text-[10px] text-slate-500 font-mono">Gemini 2.5 Flash</span>
-            </div>
-            
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Temperature:</label>
-                <input type="number" id="cfg-temperature" min="0.0" max="1.0" step="0.1" value="0.1" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-xs">
-              </div>
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Target PQC Level:</label>
-                <select id="cfg-pqc-level" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 text-xs">
-                  <option value="3">NIST Level 3 (ML-KEM-768)</option>
-                  <option value="5">NIST Level 5 (ML-KEM-1024)</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
           <!-- Primary Trigger Button -->
           <button id="btn-scan" class="w-full py-3.5 rounded-xl btn-cyber-primary text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2">
             <i data-lucide="radar" class="w-4 h-4"></i>
@@ -432,7 +397,7 @@
 
         <!-- RESTORE SIDEBAR (Just clean >_ button without text) -->
         <div id="restore-bar" class="hidden flex items-center mb-1">
-          <button id="btn-restore-sidebar" title="Buka semula panel kod sasaran" class="w-8 h-8 rounded-lg bg-slate-900/90 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/20 hover:text-white font-mono text-xs font-bold flex items-center justify-center shadow-lg transition-all">
+          <button id="btn-restore-sidebar" title="Reopen target code panel" class="w-8 h-8 rounded-lg bg-slate-900/90 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/20 hover:text-white font-mono text-xs font-bold flex items-center justify-center shadow-lg transition-all">
             &gt;_
           </button>
         </div>
@@ -524,6 +489,11 @@
               <span>Audit Trail & Hash</span>
             </button>
 
+            <button class="soc-tab px-5 py-3 flex items-center gap-2" data-tab="tab-eval">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-400"></i>
+              <span>Evaluation Report</span>
+            </button>
+
             <button class="soc-tab px-5 py-3 flex items-center gap-2" data-tab="tab-limits">
               <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
               <span>Limitations</span>
@@ -567,6 +537,7 @@
                 </select>
               </div>
               <div class="flex items-center gap-2">
+                <span id="patch-compile-pill" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">COMPILE: PENDING</span>
                 <span id="patch-fips-pill" class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-mono">FIPS 203</span>
                 <button id="btn-copy-patch" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -582,9 +553,9 @@
                 <div class="bg-rose-500/10 px-4 py-2.5 border-b border-rose-500/20 flex items-center justify-between text-xs font-semibold">
                   <span class="text-rose-400 flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-                    <span>1. Kod Lama Lapuk (Vulnerable)</span>
+                    <span>1. Legacy Vulnerable Code</span>
                   </span>
-                  <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">Dikesan</span>
+                  <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">Detected</span>
                 </div>
                 <div id="monaco-original-container" class="w-full h-[380px] bg-slate-950"></div>
               </div>
@@ -594,7 +565,7 @@
                 <div class="bg-emerald-500/10 px-4 py-2.5 border-b border-emerald-500/20 flex items-center justify-between text-xs font-semibold">
                   <span class="text-emerald-400 flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    <span>2. Kod Baharu Kebal Kuantum (PQC Patch)</span>
+                    <span>2. Quantum-Safe Replacement (PQC Patch)</span>
                   </span>
                   <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">NIST Standard</span>
                 </div>
@@ -752,17 +723,88 @@
                 <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i>
                 <span class="font-bold text-xs text-slate-200 uppercase tracking-wide">Cryptographic Audit Trail (SHA-256 Sealed)</span>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-[10px] text-slate-400">Chain Hash:</span>
                 <code id="audit-chain-hash" class="text-[10px] text-cyan-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-mono">0000000000000000...</code>
+                <button id="btn-user-verify-ledger" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-bold text-emerald-300 flex items-center gap-1 transition">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                  <span>Verify SHA-256 Chain</span>
+                </button>
               </div>
             </div>
+            <div id="user-ledger-verify-status" class="hidden p-2.5 rounded-lg border text-xs font-mono"></div>
             <div id="audit-timeline" class="terminal-window p-4 h-72 overflow-y-auto space-y-2.5 text-xs text-slate-300">
               <div class="text-slate-500 text-xs italic">[System idle. Waiting for scan execution...]</div>
             </div>
           </div>
 
-          <!-- TAB 6: LIMITATIONS -->
+          <!-- TAB 6: EVALUATION REPORT (FPR, CSR & PCR) -->
+          <div id="tab-eval" class="tab-pane hidden p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <h4 class="font-bold text-xs uppercase tracking-wide text-slate-200 flex items-center gap-2">
+                  <i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-400"></i>
+                  <span>Stage 5 Evaluation Report — FPR, CSR &amp; PCR Metrics</span>
+                </h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">Benchmarks AST comment/dead-code filtering (FPR), real compiler verification via py_compile &amp; javac (CSR), and NIST PQC compliance (PCR).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-run-eval" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs font-bold text-cyan-300 flex items-center gap-1.5 transition">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                  <span>Run Benchmark Suite</span>
+                </button>
+                <button id="btn-export-eval" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Export JSON</span>
+                </button>
+                <button id="btn-export-eval-txt" class="px-3 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-xs font-semibold text-purple-300 flex items-center gap-1.5 transition">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span>Export TXT</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+                <div class="text-[11px] text-slate-400 font-semibold uppercase">False Positive Rate (FPR)</div>
+                <div id="eval-fpr-val" class="text-2xl font-extrabold text-cyan-400 mt-1 font-mono">--%</div>
+                <div id="eval-fpr-sub" class="text-[11px] text-slate-500 mt-1">Target: &lt; 10.0% (AST Comment Filter)</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+                <div class="text-[11px] text-slate-400 font-semibold uppercase">Compilation Success Rate (CSR)</div>
+                <div id="eval-csr-val" class="text-2xl font-extrabold text-emerald-400 mt-1 font-mono">--%</div>
+                <div id="eval-csr-sub" class="text-[11px] text-slate-500 mt-1">Target: &ge; 70.0% (py_compile &amp; javac)</div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+                <div class="text-[11px] text-slate-400 font-semibold uppercase">NIST PQC Compliance (PCR)</div>
+                <div id="eval-pcr-val" class="text-2xl font-extrabold text-purple-400 mt-1 font-mono">--%</div>
+                <div id="eval-pcr-sub" class="text-[11px] text-slate-500 mt-1">Target: 100.0% (FIPS 203 / 204 / 205)</div>
+              </div>
+            </div>
+
+            <div id="eval-confusion-strip" class="hidden p-3 rounded-xl bg-slate-900/50 border border-slate-800 text-[11px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2"></div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 overflow-hidden">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900 text-slate-300 uppercase text-[10px]">
+                  <tr>
+                    <th class="p-2.5">Scenario ID</th>
+                    <th class="p-2.5">Benchmark Case</th>
+                    <th class="p-2.5">Language</th>
+                    <th class="p-2.5">Details</th>
+                    <th class="p-2.5">Result</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-scenarios-body" class="divide-y divide-slate-800/80 text-slate-300">
+                  <tr>
+                    <td colspan="5" class="p-6 text-center text-slate-500 text-xs">Click "Run Benchmark Suite" to generate the Stage 5 Evaluation Report.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 7: LIMITATIONS -->
           <div id="tab-limits" class="tab-pane hidden p-5 space-y-3 text-xs text-slate-300 leading-relaxed">
             <h4 class="font-bold text-sm text-amber-400 flex items-center gap-2">
               <i data-lucide="alert-triangle" class="w-4 h-4"></i>
@@ -826,16 +868,6 @@
             <i data-lucide="terminal" class="w-3.5 h-3.5 text-cyan-400"></i>
             <span>Switch to Reviewer Workspace</span>
           </button>
-
-          <!-- Links -->
-          <a href="/reports/interactive_poster.html" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
-            <i data-lucide="layout-template" class="w-3.5 h-3.5 text-cyan-400"></i>
-            <span>Poster</span>
-          </a>
-          <a href="/reports/System_Framework_and_Architecture_Dossier.pdf" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
-            <i data-lucide="file-text" class="w-3.5 h-3.5 text-purple-400"></i>
-            <span>Dossier</span>
-          </a>
 
           <!-- Logout -->
           <button id="btn-admin-logout" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-300 flex items-center gap-1.5 transition">
@@ -1193,6 +1225,6 @@
   </footer>
 
   <!-- App Logic -->
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=20261210b"></script>
 </body>
 </html>

@@ -215,23 +215,55 @@ PYTHON_CRYPTO_PATTERNS: list[dict[str, Any]] = [
             r"PKCS1_v1_5\.new",
         ],
     },
-    # --- ECDSA / ECC ---
+    # --- ECDSA ---
     {
         "algorithm": "ECDSA",
         "import_modules": [
             "cryptography.hazmat.primitives.asymmetric.ec",
-            "Crypto.PublicKey.ECC",
-            "Cryptodome.PublicKey.ECC",
             "ecdsa",
         ],
         "function_calls": [
             r"ec\.generate_private_key",
             r"ec\.ECDSA",
-            r"ec\.ECDH",
-            r"ECC\.generate",
             r"ECDSA\.from_string",
             r"SigningKey\(",
             r"VerifyingKey\(",
+        ],
+    },
+    # --- ECDH / X25519 / X448 ---
+    {
+        "algorithm": "ECDH",
+        "import_modules": [
+            "cryptography.hazmat.primitives.asymmetric.x25519",
+            "cryptography.hazmat.primitives.asymmetric.x448",
+        ],
+        "function_calls": [
+            r"ec\.ECDH",
+            r"x25519\.X25519PrivateKey",
+            r"x448\.X448PrivateKey",
+        ],
+    },
+    # --- EdDSA ---
+    {
+        "algorithm": "EdDSA",
+        "import_modules": [
+            "cryptography.hazmat.primitives.asymmetric.ed25519",
+            "cryptography.hazmat.primitives.asymmetric.ed448",
+        ],
+        "function_calls": [
+            r"ed25519\.Ed25519PrivateKey",
+            r"ed448\.Ed448PrivateKey",
+        ],
+    },
+    # --- ECC (Generic) ---
+    {
+        "algorithm": "ECC",
+        "import_modules": [
+            "Crypto.PublicKey.ECC",
+            "Cryptodome.PublicKey.ECC",
+        ],
+        "function_calls": [
+            r"ECC\.generate",
         ],
     },
     # --- DSA ---
@@ -312,6 +344,7 @@ PYTHON_CRYPTO_PATTERNS: list[dict[str, Any]] = [
         "import_modules": [],
         "function_calls": [
             r"hashlib\.md5",
+            r"hashlib\.new\(\s*['\"](?i:md5)['\"]",
             r"MD5\.new\(",
             r"Crypto\.Hash\.MD5",
         ],
@@ -322,6 +355,7 @@ PYTHON_CRYPTO_PATTERNS: list[dict[str, Any]] = [
         "import_modules": [],
         "function_calls": [
             r"hashlib\.sha1",
+            r"hashlib\.new\(\s*['\"](?i:sha-?1)['\"]",
             r"SHA\.new\(",
             r"SHA1\.new\(",
             r"Crypto\.Hash\.SHA\b",
@@ -355,7 +389,18 @@ JAVA_CRYPTO_PATTERNS: list[dict[str, Any]] = [
             r'KeyPairGenerator\.getInstance\(\s*"EC"',
             r'Signature\.getInstance\(\s*"SHA\d*withECDSA"',
             r'ECGenParameterSpec\(',
-            r'KeyAgreement\.getInstance\(\s*"ECDH"',
+        ],
+    },
+    {
+        "algorithm": "ECDH",
+        "patterns": [
+            r'KeyAgreement\.getInstance\(\s*"(?:ECDH|XDH|X25519|X448)"',
+        ],
+    },
+    {
+        "algorithm": "EdDSA",
+        "patterns": [
+            r'(?:KeyPairGenerator|Signature)\.getInstance\(\s*"(?:Ed25519|Ed448|EdDSA)"',
         ],
     },
     {
@@ -378,6 +423,7 @@ JAVA_CRYPTO_PATTERNS: list[dict[str, Any]] = [
         "patterns": [
             r'Cipher\.getInstance\(\s*"DES[/")\s]',
             r'SecretKeyFactory\.getInstance\(\s*"DES"',
+            r'KeyGenerator\.getInstance\(\s*"DES"',
         ],
     },
     {
@@ -475,6 +521,38 @@ class _PythonCryptoVisitor(ast.NodeVisitor):
                     )
                     return  # one match per import is sufficient
 
+    def visit_If(self, node: ast.If) -> None:
+        """Skip statically unreachable branches (Stage 1 Dead-Code Filter)."""
+        if isinstance(node.test, ast.Constant):
+            if bool(node.test.value) is False:
+                for stmt in node.orelse:
+                    self.visit(stmt)
+                return
+            for stmt in node.body:
+                self.visit(stmt)
+            return
+        self.generic_visit(node)
+
+    def _visit_function_like(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        """Stop visiting statements after an unconditional return/raise."""
+        for dec in node.decorator_list:
+            self.visit(dec)
+        for default in node.args.defaults:
+            self.visit(default)
+        for kw_default in node.args.kw_defaults:
+            if kw_default is not None:
+                self.visit(kw_default)
+        for stmt in node.body:
+            self.visit(stmt)
+            if isinstance(stmt, (ast.Return, ast.Raise)):
+                break
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._visit_function_like(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._visit_function_like(node)
+
     # ── Call-site tracking ───────────────────────────────────
 
     def visit_Call(self, node: ast.Call) -> None:
@@ -526,53 +604,58 @@ class _PythonCryptoVisitor(ast.NodeVisitor):
 
 
 def _scan_python(source_code: str, file_name: str) -> list[dict]:
-    """Run AST + regex scan on Python source code."""
+    """Run AST scan on Python source code, falling back to regex only on SyntaxError."""
     lines = source_code.splitlines()
     findings: list[dict] = []
 
-    # --- Phase 1: AST walk ---
+    # --- Phase 1: AST walk (ignores comments & dead-text false alarms) ---
+    ast_valid = False
     try:
         tree = ast.parse(source_code, filename=file_name)
         visitor = _PythonCryptoVisitor(lines)
         visitor.visit(tree)
         findings.extend(visitor.findings)
+        ast_valid = True
     except SyntaxError:
-        pass  # Fall through to regex-only
+        ast_valid = False  # Fall through to regex-only fallback
 
-    # --- Phase 2: Regex fallback (catches comments, strings, etc.) ---
-    for lineno, line in enumerate(lines, start=1):
-        for pattern_set in PYTHON_CRYPTO_PATTERNS:
-            for regex in pattern_set["function_calls"]:
-                if re.search(regex, line):
-                    algo = pattern_set["algorithm"]
-                    # Deduplicate against AST findings
-                    if any(
-                        f["line_number"] == lineno
-                        and f["algorithm_detected"] == algo
-                        for f in findings
-                    ):
-                        continue
-                    db_entry = LEGACY_CRYPTO_DB.get(algo, {})
-                    findings.append(
-                        {
-                            "finding_id": uuid.uuid4().hex[:8],
-                            "line_number": lineno,
-                            "code_snippet": line.rstrip(),
-                            "algorithm_detected": algo,
-                            "category": db_entry.get("category", "other"),
-                            "severity": db_entry.get("severity", "HIGH"),
-                            "cia_triad": db_entry.get("cia_impact", ["Confidentiality"]),
-                            "confidence": 0.70,
-                            "rationale": (
-                                f"Regex match for {algo} on line {lineno}. "
-                                f"Lower confidence — verify manually."
-                            ),
-                            "quantum_threat_level": db_entry.get(
-                                "quantum_threat", ""
-                            ),
-                            "detection_method": "regex",
-                        }
-                    )
+    # --- Phase 2: Regex fallback (ONLY when AST parsing fails due to SyntaxError) ---
+    if not ast_valid:
+        for lineno, line in enumerate(lines, start=1):
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue  # Never flag pure comments
+            for pattern_set in PYTHON_CRYPTO_PATTERNS:
+                for regex in pattern_set["function_calls"]:
+                    if re.search(regex, line):
+                        algo = pattern_set["algorithm"]
+                        if any(
+                            f["line_number"] == lineno
+                            and f["algorithm_detected"] == algo
+                            for f in findings
+                        ):
+                            continue
+                        db_entry = LEGACY_CRYPTO_DB.get(algo, {})
+                        findings.append(
+                            {
+                                "finding_id": uuid.uuid4().hex[:8],
+                                "line_number": lineno,
+                                "code_snippet": line.rstrip(),
+                                "algorithm_detected": algo,
+                                "category": db_entry.get("category", "other"),
+                                "severity": db_entry.get("severity", "HIGH"),
+                                "cia_triad": db_entry.get("cia_impact", ["Confidentiality"]),
+                                "confidence": 0.70,
+                                "rationale": (
+                                    f"Regex match for {algo} on line {lineno}. "
+                                    f"Lower confidence — verify manually."
+                                ),
+                                "quantum_threat_level": db_entry.get(
+                                    "quantum_threat", ""
+                                ),
+                                "detection_method": "regex",
+                            }
+                        )
 
     # Enrich every finding with file metadata
     for f in findings:
@@ -582,15 +665,90 @@ def _scan_python(source_code: str, file_name: str) -> list[dict]:
     return findings
 
 
+def _strip_java_comments_line(
+    line: str, in_block_comment: bool
+) -> tuple[str, bool]:
+    """
+    Lexically remove Java // line comments and /* ... */ block comments
+    outside string/character literals so trailing inline comments never
+    trigger false-positive cryptographic findings.
+    """
+    result: list[str] = []
+    i = 0
+    n = len(line)
+    in_string = False
+    in_char = False
+
+    while i < n:
+        ch = line[i]
+        nxt = line[i + 1] if i + 1 < n else ""
+
+        if in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                i += 2
+                continue
+            i += 1
+            continue
+
+        if in_string:
+            result.append(ch)
+            if ch == "\\" and i + 1 < n:
+                result.append(nxt)
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+            i += 1
+            continue
+
+        if in_char:
+            result.append(ch)
+            if ch == "\\" and i + 1 < n:
+                result.append(nxt)
+                i += 2
+                continue
+            if ch == "'":
+                in_char = False
+            i += 1
+            continue
+
+        if ch == '"':
+            in_string = True
+            result.append(ch)
+            i += 1
+        elif ch == "'":
+            in_char = True
+            result.append(ch)
+            i += 1
+        elif ch == "/" and nxt == "/":
+            break  # Remainder of line is a comment
+        elif ch == "/" and nxt == "*":
+            in_block_comment = True
+            i += 2
+        else:
+            result.append(ch)
+            i += 1
+
+    return "".join(result), in_block_comment
+
+
 def _scan_java(source_code: str, file_name: str) -> list[dict]:
-    """Regex-only scan for Java source code."""
+    """Regex-based JCA scan for Java source code with comment filtering."""
     lines = source_code.splitlines()
     findings: list[dict] = []
+    in_block_comment = False
 
     for lineno, line in enumerate(lines, start=1):
+        active_code, in_block_comment = _strip_java_comments_line(
+            line, in_block_comment
+        )
+        if not active_code.strip():
+            continue
+
         for pattern_set in JAVA_CRYPTO_PATTERNS:
             for regex in pattern_set["patterns"]:
-                if re.search(regex, line):
+                if re.search(regex, active_code):
                     algo = pattern_set["algorithm"]
                     if any(
                         f["line_number"] == lineno
@@ -844,38 +1002,36 @@ _JAVA_MLKEM_TEMPLATE = textwrap.dedent("""\
     // │  PQC Migration: ML-KEM Key Encapsulation (FIPS 203)     │
     // │  Replaces: {original_algo}                               │
     // │  Generated by PQC Secure-Code Reviewer Agent             │
-    // │  Requires: Bouncy Castle PQC Provider (bcprov-jdk18on)   │
+    // │  Uses standard JDK 24+ JCA (BCPQC on JDK < 24)          │
     // └──────────────────────────────────────────────────────────┘
-    import org.bouncycastle.pqc.jcajce.provider.BouncyCastlePQCProvider;
-    import org.bouncycastle.pqc.jcajce.spec.KyberParameterSpec;
-    import java.security.*;
+    import java.security.KeyPair;
+    import java.security.KeyPairGenerator;
+    import java.security.spec.NamedParameterSpec;
+    import java.util.Arrays;
     import javax.crypto.KEM;
 
     public class PQCKeyExchange {{
-        static {{
-            Security.addProvider(new BouncyCastlePQCProvider());
-        }}
-
         public static byte[][] performKeyEncapsulation() throws Exception {{
-            // Generate ML-KEM-768 keypair
-            KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-KEM", "BCPQC");
-            kpg.initialize(KyberParameterSpec.kyber768);
+            // Generate ML-KEM-768 keypair (NIST FIPS 203)
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-KEM");
+            kpg.initialize(NamedParameterSpec.ML_KEM_768);
             KeyPair keyPair = kpg.generateKeyPair();
 
-            // Encapsulate
-            KEM kem = KEM.getInstance("ML-KEM", "BCPQC");
+            // Encapsulate shared secret
+            KEM kem = KEM.getInstance("ML-KEM");
             KEM.Encapsulator encapsulator = kem.newEncapsulator(keyPair.getPublic());
             KEM.Encapsulated encapsulated = encapsulator.encapsulate();
 
             byte[] sharedSecretSender = encapsulated.key().getEncoded();
             byte[] ciphertext = encapsulated.encapsulation();
 
-            // Decapsulate
+            // Decapsulate on receiver side
             KEM.Decapsulator decapsulator = kem.newDecapsulator(keyPair.getPrivate());
-            byte[] sharedSecretReceiver = decapsulator.decapsulate(ciphertext).key().getEncoded();
+            byte[] sharedSecretReceiver = decapsulator.decapsulate(ciphertext).getEncoded();
 
-            assert java.util.Arrays.equals(sharedSecretSender, sharedSecretReceiver);
-
+            if (!Arrays.equals(sharedSecretSender, sharedSecretReceiver)) {{
+                throw new IllegalStateException("Key encapsulation mismatch");
+            }}
             return new byte[][]{{sharedSecretSender, ciphertext}};
         }}
     }}
@@ -886,34 +1042,75 @@ _JAVA_MLDSA_TEMPLATE = textwrap.dedent("""\
     // │  PQC Migration: ML-DSA Digital Signature (FIPS 204)     │
     // │  Replaces: {original_algo}                               │
     // │  Generated by PQC Secure-Code Reviewer Agent             │
-    // │  Requires: Bouncy Castle PQC Provider (bcprov-jdk18on)   │
+    // │  Uses standard JDK 24+ JCA (BCPQC on JDK < 24)          │
     // └──────────────────────────────────────────────────────────┘
-    import org.bouncycastle.pqc.jcajce.provider.BouncyCastlePQCProvider;
-    import org.bouncycastle.pqc.jcajce.spec.DilithiumParameterSpec;
-    import java.security.*;
+    import java.security.KeyPair;
+    import java.security.KeyPairGenerator;
+    import java.security.Signature;
+    import java.security.spec.NamedParameterSpec;
 
     public class PQCDigitalSignature {{
-        static {{
-            Security.addProvider(new BouncyCastlePQCProvider());
-        }}
-
         public static boolean signAndVerify(byte[] message) throws Exception {{
-            // Generate ML-DSA-65 keypair
-            KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-DSA", "BCPQC");
-            kpg.initialize(DilithiumParameterSpec.dilithium3);
+            // Generate ML-DSA-65 keypair (NIST FIPS 204)
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-DSA");
+            kpg.initialize(NamedParameterSpec.ML_DSA_65);
             KeyPair keyPair = kpg.generateKeyPair();
 
             // Sign
-            Signature signer = Signature.getInstance("ML-DSA", "BCPQC");
+            Signature signer = Signature.getInstance("ML-DSA");
             signer.initSign(keyPair.getPrivate());
             signer.update(message);
             byte[] signature = signer.sign();
 
             // Verify
-            Signature verifier = Signature.getInstance("ML-DSA", "BCPQC");
+            Signature verifier = Signature.getInstance("ML-DSA");
             verifier.initVerify(keyPair.getPublic());
             verifier.update(message);
             return verifier.verify(signature);
+        }}
+    }}
+""")
+
+_JAVA_AES256_TEMPLATE = textwrap.dedent("""\
+    // ┌──────────────────────────────────────────────────────────┐
+    // │  Quantum-Hardened: AES-256-GCM (NIST SP 800-38D)        │
+    // │  Replaces: {original_algo}                               │
+    // │  Generated by PQC Secure-Code Reviewer Agent             │
+    // └──────────────────────────────────────────────────────────┘
+    import java.security.SecureRandom;
+    import javax.crypto.Cipher;
+    import javax.crypto.KeyGenerator;
+    import javax.crypto.SecretKey;
+    import javax.crypto.spec.GCMParameterSpec;
+
+    public class PQCAuthenticatedAES {{
+        public static byte[] encryptAes256Gcm(byte[] plaintext) throws Exception {{
+            KeyGenerator keyGen = KeyGenerator.getInstance("AES");
+            keyGen.init(256);
+            SecretKey key = keyGen.generateKey();
+
+            byte[] iv = new byte[12];
+            new SecureRandom().nextBytes(iv);
+
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
+            return cipher.doFinal(plaintext);
+        }}
+    }}
+""")
+
+_JAVA_SHA3_TEMPLATE = textwrap.dedent("""\
+    // ┌──────────────────────────────────────────────────────────┐
+    // │  Quantum-Hardened: SHA3-256 Digest (FIPS 202)           │
+    // │  Replaces: {original_algo}                               │
+    // │  Generated by PQC Secure-Code Reviewer Agent             │
+    // └──────────────────────────────────────────────────────────┘
+    import java.security.MessageDigest;
+
+    public class PQCQuantumSafeHash {{
+        public static byte[] hashSha3_256(byte[] data) throws Exception {{
+            MessageDigest md = MessageDigest.getInstance("SHA3-256");
+            return md.digest(data);
         }}
     }}
 """)
@@ -929,22 +1126,35 @@ def _select_template(
             return (
                 _JAVA_MLKEM_TEMPLATE,
                 "ML-KEM-768",
-                "Requires Bouncy Castle PQC provider. Add bcprov-jdk18on "
-                "and bcpqc-jdk18on to your Maven/Gradle dependencies.",
+                "Uses standard JDK 24+ JCA ML-KEM (FIPS 203). For older JDKs, "
+                "add Bouncy Castle bcprov-jdk18on / bcpqc-jdk18on dependencies.",
             )
         elif category in ("digital_signature",):
             return (
                 _JAVA_MLDSA_TEMPLATE,
                 "ML-DSA-65",
-                "Requires Bouncy Castle PQC provider. Consider hybrid "
-                "signatures (ML-DSA + ECDSA) for backward compatibility.",
+                "Uses standard JDK 24+ JCA ML-DSA (FIPS 204). ML-DSA-65 "
+                "signatures are ~3,309 bytes; monitor packet/MTU limits.",
+            )
+        elif category in ("symmetric_encryption",):
+            return (
+                _JAVA_AES256_TEMPLATE,
+                "AES-256-GCM",
+                "Upgraded to 256-bit AES-GCM (NIST SP 800-38D) providing "
+                "128-bit quantum security against Grover's algorithm.",
+            )
+        elif category in ("hashing",):
+            return (
+                _JAVA_SHA3_TEMPLATE,
+                "SHA-3-256",
+                "Upgraded to SHA3-256 (NIST FIPS 202) to resist collision "
+                "attacks and provide 128-bit quantum preimage security.",
             )
         else:
             return (
-                "// TODO: Replace with AES-256-GCM or SHA-3-256 equivalent.",
-                "AES-256-GCM / SHA-3-256",
-                "Consult NIST SP 800-38D for authenticated encryption or "
-                "FIPS 202 for quantum-safe hashing.",
+                _JAVA_AES256_TEMPLATE,
+                "AES-256-GCM",
+                "Consult NIST SP 800-38D / FIPS 202 for quantum-safe migration.",
             )
 
     # Python templates
@@ -1011,43 +1221,44 @@ def pqc_patch_generator_tool(findings_json: str) -> str:
         )
 
     patches: list[dict] = []
-    seen_algos: set[str] = set()
 
-    for finding in findings:
+    fips_map = {
+        "ML-KEM-768": "FIPS 203",
+        "ML-KEM-1024": "FIPS 203",
+        "ML-DSA-65": "FIPS 204",
+        "ML-DSA-87": "FIPS 204",
+        "SLH-DSA": "FIPS 205",
+        "AES-256-GCM": "NIST SP 800-38D",
+        "SHA-3-256": "FIPS 202",
+    }
+
+    for idx, finding in enumerate(findings):
         algo = finding.get("algorithm_detected", "UNKNOWN")
         category = finding.get("category", "other")
         language = finding.get("language", "python")
 
-        # Generate one patch per unique algorithm (avoids duplicate templates)
-        patch_key = f"{algo}_{category}_{language}"
-        if patch_key in seen_algos:
-            # Still record the link but reuse the template
-            patches.append(
-                {
-                    "patch_id": uuid.uuid4().hex[:8],
-                    "finding_id": finding.get("finding_id", ""),
-                    "original_code": finding.get("code_snippet", ""),
-                    "patched_code": f"# See patch for {algo} above — same migration applies.",
-                    "pqc_algorithm": LEGACY_CRYPTO_DB.get(algo, {}).get(
-                        "pqc_replacement", "MANUAL_REVIEW"
-                    ),
-                    "migration_notes": "Duplicate finding — refer to primary patch.",
-                    "is_hybrid": False,
-                }
-            )
-            continue
-
-        seen_algos.add(patch_key)
         template, pqc_algo, notes = _select_template(algo, category, language)
+        fips_std = LEGACY_CRYPTO_DB.get(algo, {}).get(
+            "fips_standard", fips_map.get(pqc_algo, "NIST PQC")
+        )
+        rendered_patch = template.format(original_algo=algo)
 
         patches.append(
             {
                 "patch_id": uuid.uuid4().hex[:8],
                 "finding_id": finding.get("finding_id", ""),
+                "finding_index": idx,
+                "line_number": finding.get("line_number", 0),
+                "original_algorithm": algo,
+                "original_snippet": finding.get("code_snippet", ""),
                 "original_code": finding.get("code_snippet", ""),
-                "patched_code": template.format(original_algo=algo),
+                "patched_code": rendered_patch,
                 "pqc_algorithm": pqc_algo,
+                "target_pqc": pqc_algo,
+                "fips_standard": fips_std,
                 "migration_notes": notes,
+                "explanation": notes,
+                "confidence": finding.get("confidence", 0.9),
                 "is_hybrid": False,
             }
         )

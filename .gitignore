@@ -31,3 +31,7 @@ audit_outputs/
 
 # SQLite checkpoints
 *.db
+
+# Runtime crash/replay logs
+replay_pid*.log
+hs_err_pid*.log

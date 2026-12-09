@@ -39,6 +39,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.types import Command, interrupt
 
+from pqc_agent.evaluator import evaluate_nist_policy, repair_and_verify_patch
 from pqc_agent.prompts import (
     INVESTIGATION_PROMPT,
     PATCH_SUMMARY_PROMPT,
@@ -270,6 +271,31 @@ def node_investigate(state: AgentState) -> dict:
     )
     patches = json.loads(patches_json_str)
 
+    # --- Stage 3 Verification: 3-Turn Compiler Gate + NIST Policy Gate ---
+    compiled_ok = 0
+    nist_ok = 0
+    self_healed_count = 0
+    mtu_warnings = 0
+    compile_cache: dict[str, dict] = {}
+    for patch in patches:
+        code_key = f"{language}:{(patch.get('patched_code') or '')}"
+        if code_key not in compile_cache:
+            compile_cache[code_key] = dict(
+                repair_and_verify_patch(patch, language=language, max_attempts=3)
+            )
+        comp_res = compile_cache[code_key]
+        pol_res = evaluate_nist_policy(patch)
+        patch.update(comp_res)
+        patch.update(pol_res)
+        if comp_res["compile_passed"]:
+            compiled_ok += 1
+        if comp_res.get("self_healed"):
+            self_healed_count += 1
+        if pol_res["nist_compliant"]:
+            nist_ok += 1
+        if pol_res.get("mtu_warning"):
+            mtu_warnings += 1
+
     # --- LLM deep analysis with CoT ---
     try:
         # We do not bind tools here because node_investigate requires pure textual
@@ -384,6 +410,19 @@ def node_investigate(state: AgentState) -> dict:
             risk_level="CRITICAL" if critical_count > 0 else "HIGH",
         )
     )
+    audit_trail.append(
+        _make_audit(
+            "system",
+            "VERIFICATION_COMPLETE",
+            f"Stage 3 Compiler & NIST Gate: {compiled_ok}/{len(patches)} compiled "
+            f"(self-healed: {self_healed_count}), {nist_ok}/{len(patches)} NIST FIPS compliant "
+            f"(MTU warnings: {mtu_warnings})",
+            compiled_count=compiled_ok,
+            nist_compliant_count=nist_ok,
+            self_healed_count=self_healed_count,
+            mtu_warnings=mtu_warnings,
+        )
+    )
 
     return {
         "chain_of_thought": chain_of_thought,
@@ -467,10 +506,25 @@ def node_finalise(state: AgentState) -> dict:
     human approved, the patches are marked as "ready to apply".
     If rejected, they are archived with the rejection reason.
     """
+    findings = state.get("findings", [])
     decision = state.get("human_decision", "rejected")
     feedback = state.get("human_feedback", "")
+    file_name = state.get("file_name", "code")
 
-    if decision == "approved":
+    if not findings:
+        decision = "quantum_safe"
+        action = "QUANTUM_SAFE_VERIFIED"
+        final_message = (
+            "## ✅ Code Verified Quantum-Safe\n\n"
+            f"Stage 1 AST Scan & Pre-AI Filter detected **0 quantum-vulnerable "
+            f"cryptographic primitives** in `{file_name}`. AI remediation and "
+            "HITL patch approval were bypassed safely."
+        )
+        audit_detail = (
+            f"Stage 1 AST pre-filter verified {file_name} as quantum-safe "
+            "(0 findings; comments and unreachable dead code excluded)."
+        )
+    elif decision == "approved":
         final_message = (
             "## ✅ Patches Approved\n\n"
             "The proposed PQC migration patches have been **approved** by "
@@ -478,6 +532,10 @@ def node_finalise(state: AgentState) -> dict:
             f"**Reviewer feedback:** {feedback or 'No additional comments.'}"
         )
         action = "PATCHES_APPROVED"
+        audit_detail = (
+            f"PQC migration patches {action.lower().replace('_', ' ')}. "
+            f"Reviewer feedback: {feedback or 'No additional comments.'}"
+        )
     else:
         final_message = (
             "## ❌ Patches Rejected\n\n"
@@ -486,11 +544,10 @@ def node_finalise(state: AgentState) -> dict:
             f"**Rejection reason:** {feedback or 'No reason provided.'}"
         )
         action = "PATCHES_REJECTED"
-
-    audit_detail = (
-        f"PQC migration patches {action.lower().replace('_', ' ')}. "
-        f"Reviewer feedback: {feedback or 'No additional comments.'}"
-    )
+        audit_detail = (
+            f"PQC migration patches {action.lower().replace('_', ' ')}. "
+            f"Reviewer feedback: {feedback or 'No additional comments.'}"
+        )
 
     audit_trail = state.get("audit_trail", [])
     audit_trail.append(
@@ -514,6 +571,7 @@ def node_finalise(state: AgentState) -> dict:
 
     return {
         "current_phase": "complete",
+        "human_decision": decision,
         "audit_trail": audit_trail,
         "messages": [AIMessage(content=final_message)],
     }

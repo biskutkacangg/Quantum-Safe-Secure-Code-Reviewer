@@ -1,40 +1,37 @@
 # FYP Project Deliverables & Research Repository
 **Project:** *Post-Quantum Cryptography-Based Secure Code Review Tool*
 
-All active FYP deliverables, presentation slide decks, technical dossiers, and literature benchmarks are cleanly organized in this directory:
+All active FYP deliverables, presentation decks, technical dossiers, literature benchmarks, and reference papers are organized cleanly with zero overlapping duplicates:
 
 ---
 
-## 📁 Directory Structure & File Inventory
+## Directory Structure & File Inventory
 
-### 📂 `01_Proposals_and_Architecture/`
-* **`FYP_Proposal_Agentic_AI_Cyber_Defence_Quantum_Safe_Reviewer.pdf`** — Official Proposal & Technical Summary (2-Page A4)
-* **`FYP_Proposal_Hackathon_Quantum_Safe_Reviewer.pdf`** — Extended Hackathon Proposal & Architecture Document
-* **`FYP_System_Framework_and_Architecture_Dossier.pdf`** — Technical Dossier: Multi-Agent System Framework & Specification (2-Page A4)
+### `01_Proposals_and_Architecture/`
+* **`PQC_System_Framework_and_Flowcharts.pdf`** — 5-Stage System Framework & Detailed ISO 5807 Stage Flowcharts (6-Page A4 Landscape)
+* **`PQC_Architecture_Dossier.pdf`** — Technical Architecture & Multi-Agent Specification Dossier (2-Page A4)
+* **`PQC_Project_Proposal.pdf`** — Project Proposal & Technical Overview (2-Page A4)
 
-### 📂 `02_Presentation_and_Pitch/`
-* **`FYP_Proposal_Defense_Quantum_Safe_Reviewer_Slides.pdf`** — Official 15-Slide Master Proposal Defense Presentation Deck (UniSZA Template)
-* **`FYP_Proposal_Defense_Quantum_Safe_Reviewer_Slides.pptx`** — PowerPoint Edition of the 15-Slide Proposal Defense Deck
-* **`FYP2627_Briefing_Session_UniSZA.pptx`** — Official UniSZA FYP Briefing Reference
-* **`FYP_Presentation_Deck_PQC_System_Architecture_and_AST_DeepDive.pdf`** — Master Academic Slide Deck: Compiler AST & PQC System Architecture (9-Slide A4 Landscape, Canva-Ready)
-* **`FYP_Presentation_Master_Script_and_Companion_Guide.pdf`** — Master Spoken Script (Slides 1–9), Compiler Deep-Dive & Academic Defence Guide (A4 Portrait)
-* **`FYP_Pitch_Deck_and_Presentation_Script_Quantum_Safe_Reviewer.pdf`** — Executive Pitch Deck (6-Slide Widescreen A4 Landscape)
-* **`FYP_Digital_Poster_Quantum_Safe_Agent.pdf`** — High-Impact Digital Showcase Poster
-* **`FYP_Digital_Poster_Quantum_Safe_Agent.jpg`** — High-Resolution Poster Graphic (3:4)
+### `02_Presentation_and_Pitch/`
+* **`Proposal_Defense_Canva_Deck.pdf`** — Final Canva Proposal Defense Presentation Deck (20 Slides)
+* **`Proposal_Defense_Slides.pdf`** — UniSZA-Formatted Proposal Defense Presentation Deck (20 Slides)
+* **`Proposal_Defense_Script.pdf`** — Master Spoken Presentation Script for Proposal Defense (11 Pages)
+* **`UniSZA_Presentation_Template.pptx`** — Official UniSZA PowerPoint Template
+* **`Architecture_and_AST_Deck.pdf`** — Compiler AST & PQC System Architecture Deep-Dive Deck (9 Slides)
+* **`Master_Presentation_Script.pdf`** — Master Script & Defence Companion Guide for Architecture Deck (10 Pages)
+* **`Pitch_Deck.pdf`** — Executive Pitch Deck (6 Slides)
+* **`Digital_Poster.pdf`** — High-Impact Digital Showcase Poster (1 Page)
 
-### 📂 `03_Literature_and_Benchmarks/`
-* **`FYP_Main_Paper_vs_Proposed_Project_Comparative_Dossier.pdf`** — Master Academic Briefing & Comparative Analysis Dossier: Proposed Project vs. Masood & Vargas Martin (SECRYPT 2025) (4-Page A4 Portrait)
-* **`FYP_PQC_Comparative_Literature_Benchmark_Table.pdf`** — 10-Column Publication-Grade Benchmark Table vs. 10 SOTA Papers (A4 Landscape)
-* **`FYP_PQC_Model_Parameters_and_Results_Paper_Comparison.pdf`** — Empirical Benchmark Results & Literature Review (4-Page A4)
-* **`FYP_PQC_Vulnerabilities_and_Replacements_Catalog.pdf`** — Complete Inventory of Deprecated Algorithms & NIST FIPS 203/204 Migration Targets
+### `03_Literature_and_Benchmarks/`
+* **`Main_Paper_Comparison.pdf`** — Comparative Analysis Dossier vs. Masood & Vargas Martin (SECRYPT 2025) (4 Pages)
+* **`Literature_Benchmark_Table.pdf`** — 10-Column Comparative Literature Benchmark Table (3 Pages)
+* **`Paper_Parameters_Comparison.pdf`** — Empirical Model Parameters & Results Comparison (4 Pages)
+* **`PQC_Replacements_Catalog.pdf`** — Deprecated Cryptographic Algorithms & NIST FIPS 203/204 Targets (2 Pages)
+* **`Literature_Review_Guide.docx`** — Literature Review Summary & Study Guide
 
-### 📂 `04_Notes_and_Audits/`
-* **`FYP_Nota_Ringkas_All_Terms_and_Coding.pdf`** — NOTA RINGKAS ALL TERMS AND CODING: Panduan Ulang Kaji Komprehensif (A4 Portrait)
-* **`FYP_PQC_Audit_Trail.json`** — Cryptographic JSON Audit Ledger (Genesis to Block 3)
-* **`FYP_PQC_Audit_Trail.txt`** — Formatted Audit Trail Certificate
+### `04_Notes_and_Audits/`
+* **`14_Crypto_Algorithms_Guide.pdf`** — 14 Cryptographic Algorithms: Quantum Breach & PQC Patch Guide (5 Pages)
+* **`Terms_and_Coding_Notes.pdf`** — Comprehensive Acronyms, Theory & Coding Revision Notes (8 Pages)
 
-### 📂 `05_Reference_Papers/`
-Contains the 10 peer-reviewed anchor papers (SECRYPT 2025, IEEE S&P, ACM CCS, USENIX Security) used for benchmarking.
-
-### 📂 `html_templates/`
-Source HTML files used by headless Microsoft Edge compiler.
+### `05_Reference_Papers/`
+Contains 10 peer-reviewed anchor papers (`Paper_01_Copilot_Code_Security.pdf` through `Paper_10_Why_Crypto_Detectors_Fail.pdf`).

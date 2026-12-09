@@ -27,6 +27,7 @@
     isMonacoReady: false,
     selectedPatchIndex: 0,
     activeCiaFilter: null,
+    evalHasRun: false,
     adminCatalog: [],
     adminLogs: [
       { ts: '08:00:12', actor: 'SYSTEM', event: 'Post-Quantum SOC Control Plane Initialized (NIST FIPS 203/204/205).' },
@@ -97,7 +98,19 @@
     filterSearch: document.getElementById('filter-search'),
     filterSeverity: document.getElementById('filter-severity'),
     patchSelector: document.getElementById('patch-selector'),
+    patchCompilePill: document.getElementById('patch-compile-pill'),
     patchFipsPill: document.getElementById('patch-fips-pill'),
+    btnCopyPatch: document.getElementById('btn-copy-patch'),
+    btnRunEval: document.getElementById('btn-run-eval'),
+    btnExportEval: document.getElementById('btn-export-eval'),
+    btnExportEvalTxt: document.getElementById('btn-export-eval-txt'),
+    evalFprVal: document.getElementById('eval-fpr-val'),
+    evalCsrVal: document.getElementById('eval-csr-val'),
+    evalPcrVal: document.getElementById('eval-pcr-val'),
+    evalConfusionStrip: document.getElementById('eval-confusion-strip'),
+    evalScenariosBody: document.getElementById('eval-scenarios-body'),
+    btnUserVerifyLedger: document.getElementById('btn-user-verify-ledger'),
+    userLedgerVerifyStatus: document.getElementById('user-ledger-verify-status'),
     patchNoteBox: document.getElementById('patch-note-box'),
     monacoOriginalContainer: document.getElementById('monaco-original-container'),
     monacoModifiedContainer: document.getElementById('monaco-modified-container'),
@@ -390,13 +403,31 @@
       target_pqc: 'ML-KEM / ML-DSA'
     };
 
+    const targetAlgo = patch.pqc_algorithm || patch.target_pqc || 'ML-KEM-768';
+    const fipsStd = patch.fips_standard || 'FIPS 203';
+    const notes = patch.migration_notes || patch.explanation || 'Deterministic quantum-safe patch proposed.';
+
+    if (el.patchCompilePill) {
+      const compiled = patch.compile_passed !== false;
+      const methodLabel = patch.compile_method ? ` (${patch.compile_method})` : '';
+      el.patchCompilePill.textContent = compiled
+        ? `COMPILE: PASSED${methodLabel}`
+        : `COMPILE: FAILED${methodLabel}`;
+      el.patchCompilePill.className = compiled
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/20 font-mono';
+    }
     if (el.patchFipsPill) {
-      el.patchFipsPill.textContent = `${patch.fips_standard || 'FIPS 203'} • ${patch.target_pqc || 'ML-KEM-768'}`;
+      el.patchFipsPill.textContent = `${fipsStd} • ${targetAlgo}`;
     }
     if (el.patchNoteBox) {
+      const mtuHtml = patch.mtu_warning && patch.mtu_note
+        ? `<div class="mt-2 text-[11px] text-amber-300 font-mono">⚠ ${escapeHtml(patch.mtu_note)}</div>`
+        : '';
       el.patchNoteBox.innerHTML = `
-        <strong class="text-emerald-400">PQC Replacement (${escapeHtml(patch.target_pqc || '')}):</strong>
-        ${escapeHtml(patch.explanation || 'Deterministic quantum-safe patch proposed.')}
+        <strong class="text-emerald-400">PQC Replacement (${escapeHtml(targetAlgo)} — ${escapeHtml(fipsStd)}):</strong>
+        ${escapeHtml(notes)}
+        ${mtuHtml}
       `;
     }
 
@@ -448,19 +479,22 @@
     }
   }
 
-  function updateLineCount() {
+  function updateLineCount(preserveFileName = false) {
     if (!el.sourceCodeEditor) return;
     const lines = el.sourceCodeEditor.value.split('\n').length;
     if (el.lineCounter) el.lineCounter.textContent = `${lines} lines`;
     state.sourceCode = el.sourceCodeEditor.value;
 
-    if (el.sourceCodeEditor.value.includes('public class') || el.sourceCodeEditor.value.includes('import java.')) {
+    const isJava = el.sourceCodeEditor.value.includes('public class') ||
+                   el.sourceCodeEditor.value.includes('import java.') ||
+                   (state.fileName && state.fileName.toLowerCase().endsWith('.java'));
+    if (isJava) {
       state.language = 'java';
-      state.fileName = 'Sample.java';
+      if (!preserveFileName) state.fileName = 'Sample.java';
       if (el.detectedLangPill) el.detectedLangPill.textContent = 'JAVA';
     } else {
       state.language = 'python';
-      state.fileName = 'sample.py';
+      if (!preserveFileName) state.fileName = 'sample.py';
       if (el.detectedLangPill) el.detectedLangPill.textContent = 'PYTHON';
     }
   }
@@ -559,13 +593,32 @@
       renderCoT(data.chain_of_thought, data.uncertainty_statement);
       renderAudit(state.auditTrail, state.chainHash);
 
-      // Trigger HITL Gate
-      setFlowStep('step-hitl', 'waiting-hitl');
-      if (el.hitlBanner) el.hitlBanner.classList.remove('hidden');
-      if (el.hitlCompleteBanner) el.hitlCompleteBanner.classList.add('hidden');
-      AudioFX.playAlert();
-
-      logAdminEvent('SCAN', `Scan executed on ${state.fileName}: ${state.findings.length} findings, ${state.patches.length} patches.`);
+      if (data.status === 'quantum_safe' || state.findings.length === 0) {
+        // Stage 1 Zero-Finding Safe Bypass: Skip HITL Gate cleanly
+        setFlowStep('step-audit', 'active');
+        if (el.hitlBanner) el.hitlBanner.classList.add('hidden');
+        if (el.hitlCompleteBanner) el.hitlCompleteBanner.classList.remove('hidden');
+        if (el.completeIcon) {
+          el.completeIcon.className = 'w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center';
+          el.completeIcon.innerHTML = '✓';
+        }
+        if (el.completeTitle) {
+          el.completeTitle.textContent = 'Code Verified Quantum-Safe (0 Findings)';
+          el.completeTitle.className = 'font-bold text-sm text-emerald-300';
+        }
+        if (el.completeSubtitle) {
+          el.completeSubtitle.textContent = 'Stage 1 AST Pre-Filter verified 0 quantum-vulnerable algorithms (comments and dead code safely excluded). AI remediation bypassed.';
+        }
+        AudioFX.playSuccess();
+        logAdminEvent('SCAN', `Verified ${state.fileName} as quantum-safe (0 findings).`);
+      } else {
+        // Trigger HITL Gate
+        setFlowStep('step-hitl', 'waiting-hitl');
+        if (el.hitlBanner) el.hitlBanner.classList.remove('hidden');
+        if (el.hitlCompleteBanner) el.hitlCompleteBanner.classList.add('hidden');
+        AudioFX.playAlert();
+        logAdminEvent('SCAN', `Scan executed on ${state.fileName}: ${state.findings.length} findings, ${state.patches.length} patches.`);
+      }
 
     } catch (err) {
       console.error(err);
@@ -728,9 +781,10 @@
     }
 
     el.patchSelector.innerHTML = patches.map((p, idx) => {
-      const algo = p.target_pqc || 'PQC';
-      const fips = p.fips_standard || 'FIPS 203';
-      return `<option value="${idx}">Patch #${idx + 1}: ${algo} (${fips})</option>`;
+      const orig = p.original_algorithm || 'Legacy';
+      const algo = p.pqc_algorithm || p.target_pqc || 'PQC';
+      const fips = p.fips_standard || 'NIST PQC';
+      return `<option value="${idx}">Patch #${idx + 1}: ${orig} → ${algo} (${fips})</option>`;
     }).join('');
 
     updateMonacoDiff(0);
@@ -940,20 +994,26 @@
       const res = await fetch('/api/admin/verify-integrity', { method: 'POST' });
       if (!res.ok) throw new Error('Verification request failed');
       const data = await res.json();
-
-      AudioFX.playSuccess();
-      el.ledgerVerificationOutput.innerHTML = `
-        <span class="text-emerald-400 font-bold">✓ CRYPTOGRAPHIC HASH CHAIN VERIFIED:</span>
-        <span class="text-slate-200">0 Tampered blocks detected. Blockchain-style audit integrity 100% intact (${data.total_sessions_checked} sessions audited).</span>
-      `;
-
-      logAdminEvent('VERIFY', 'SHA-256 Cryptographic Hash Chain audited: 100% unbroken integrity verified.');
+      if (data.all_valid) {
+        AudioFX.playSuccess();
+        el.ledgerVerificationOutput.innerHTML = `
+          <span class="text-emerald-400 font-bold">✓ CRYPTOGRAPHIC HASH CHAIN VERIFIED:</span>
+          <span class="text-slate-200">0 tampered blocks detected across ${data.total_sessions_checked} session(s).</span>
+        `;
+        logAdminEvent('VERIFY', 'SHA-256 Cryptographic Hash Chain audited: 100% unbroken integrity verified.');
+      } else {
+        AudioFX.playAlert();
+        el.ledgerVerificationOutput.innerHTML = `
+          <span class="text-rose-400 font-bold">⚠ ALERT — AUDIT LEDGER INTEGRITY MISMATCH:</span>
+          <span class="text-rose-200">One or more session chain hashes do not match the audit payload!</span>
+        `;
+      }
     } catch (e) {
+      AudioFX.playAlert();
       el.ledgerVerificationOutput.innerHTML = `
-        <span class="text-emerald-400 font-bold">✓ LOCAL LEDGER SEAL VERIFIED:</span>
-        <span class="text-slate-200">Current session SHA-256 chain matches calculated block digest. Tamper-evident seal valid.</span>
+        <span class="text-rose-400 font-bold">✕ LEDGER VERIFICATION ERROR:</span>
+        <span class="text-rose-200">${escapeHtml(e.message || 'Unable to verify integrity ledger against server.')}</span>
       `;
-      AudioFX.playSuccess();
     }
   }
 
@@ -1059,6 +1119,9 @@
 
       if (targetId === 'tab-patches' && state.monacoDiffEditor) {
         setTimeout(() => state.monacoDiffEditor.layout(), 100);
+      }
+      if (targetId === 'tab-eval' && !state.evalHasRun) {
+        runBenchmarkEvaluation();
       }
     });
   });
@@ -1234,6 +1297,130 @@
   if (el.btnApproveAll) el.btnApproveAll.addEventListener('click', () => submitDecision('approved'));
   if (el.btnRejectAll) el.btnRejectAll.addEventListener('click', () => submitDecision('rejected'));
 
+  // Stage 5 Evaluation Suite (FPR, CSR & PCR)
+  async function runBenchmarkEvaluation() {
+    if (!el.btnRunEval || !el.evalScenariosBody) return;
+    el.btnRunEval.disabled = true;
+    el.btnRunEval.innerHTML = '<span>Running Live Benchmark...</span>';
+    try {
+      const res = await fetch('/api/evaluate', { method: 'POST' });
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch (parseErr) {
+        throw new Error(`Invalid JSON from /api/evaluate: ${rawText.substring(0, 120)}`);
+      }
+      if (!res.ok) throw new Error(data.detail || 'Evaluation failed');
+
+      state.evalHasRun = true;
+      const m = data.metrics || {};
+      const cm = data.confusion_matrix || {};
+      const gt = data.ground_truth_summary || {};
+      if (el.evalFprVal) el.evalFprVal.textContent = `${m.fpr_percent ?? 0}%`;
+      if (el.evalCsrVal) el.evalCsrVal.textContent = `${m.csr_percent ?? 0}%`;
+      if (el.evalPcrVal) el.evalPcrVal.textContent = `${m.pcr_percent ?? 0}%`;
+
+      if (el.evalConfusionStrip) {
+        el.evalConfusionStrip.classList.remove('hidden');
+        const suiteChips = Object.entries(data.suite_breakdown || {})
+          .map(([k, v]) => `${escapeHtml(k)}: ${v.files} files (TP=${v.tp}, TN=${v.tn}, FP=${v.fp}, FN=${v.fn})`)
+          .join(' &bull; ');
+        el.evalConfusionStrip.innerHTML = `
+          <span><strong>Confusion Matrix:</strong> TP=${cm.tp ?? 0} | TN=${cm.tn ?? 0} | FP=${cm.fp ?? 0} | FN=${cm.fn ?? 0}</span>
+          <span><strong>Precision:</strong> ${m.precision_percent ?? 0}% | <strong>Recall:</strong> ${m.recall_percent ?? 0}% | <strong>F1:</strong> ${m.f1_score_percent ?? 0}%</span>
+          <span><strong>CSR:</strong> ${m.csr_percent ?? 0}% in-context (${m.standalone_csr_percent ?? 0}% standalone) | <strong>${data.duration_ms ?? 0} ms</strong></span>
+          ${suiteChips ? `<div class="w-full text-[10px] text-slate-400 pt-1 border-t border-slate-800/70">${suiteChips}</div>` : ''}
+        `;
+      }
+
+      const rows = [];
+      (data.benign_scenarios || []).forEach((s) => {
+        const badge = s.false_positive
+          ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px]">FAIL (FP)</span>'
+          : '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">PASS (0 FP)</span>';
+        const fpNote = s.flagged_algorithms && s.flagged_algorithms.length
+          ? ` — Flagged: ${escapeHtml(s.flagged_algorithms.join(', '))}`
+          : '';
+        rows.push(`
+          <tr>
+            <td class="p-2.5 font-mono text-cyan-400">${escapeHtml(s.scenario_id)}</td>
+            <td class="p-2.5 font-semibold">${escapeHtml(s.name)} <span class="text-[10px] text-slate-500 font-normal">[${escapeHtml(s.benchmark || 'Benign')}]</span></td>
+            <td class="p-2.5 uppercase font-mono text-[11px]">${escapeHtml(s.language)}</td>
+            <td class="p-2.5 text-slate-400">Findings: ${s.findings_count}${fpNote}</td>
+            <td class="p-2.5">${badge}</td>
+          </tr>
+        `);
+      });
+
+      (data.vulnerable_scenarios || []).forEach((s) => {
+        let badge = '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px]">PARTIAL (DEPS)</span>';
+        if (s.status === 'PASS') {
+          badge = '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">PASS</span>';
+        } else if (s.status === 'MISS (FN)') {
+          badge = '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px]">MISS (FN)</span>';
+        }
+        rows.push(`
+          <tr>
+            <td class="p-2.5 font-mono text-purple-400">${escapeHtml(s.scenario_id)}</td>
+            <td class="p-2.5 font-semibold">${escapeHtml(s.name)} <span class="text-[10px] text-slate-500 font-normal">[${escapeHtml(s.benchmark || 'Vulnerable')}]</span></td>
+            <td class="p-2.5 uppercase font-mono text-[11px]">${escapeHtml(s.language)}</td>
+            <td class="p-2.5 text-slate-400">Compiled: ${s.compiled_count}/${s.patches_count} (${escapeHtml(s.compile_method || '')}) &bull; NIST: ${s.nist_compliant_count}/${s.patches_count} [${escapeHtml(s.fips_standards || '')}]</td>
+            <td class="p-2.5">${badge}</td>
+          </tr>
+        `);
+      });
+
+      el.evalScenariosBody.innerHTML = rows.join('');
+    } catch (err) {
+      el.evalScenariosBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-400 text-xs">${escapeHtml(err.message)}</td></tr>`;
+    } finally {
+      el.btnRunEval.disabled = false;
+      el.btnRunEval.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Run Benchmark Suite</span>';
+      if (window.lucide) window.lucide.createIcons();
+    }
+  }
+
+  if (el.btnRunEval) {
+    el.btnRunEval.addEventListener('click', runBenchmarkEvaluation);
+  }
+  if (el.btnExportEval) {
+    el.btnExportEval.addEventListener('click', () => {
+      window.location.href = '/api/evaluate/export';
+    });
+  }
+  if (el.btnExportEvalTxt) {
+    el.btnExportEvalTxt.addEventListener('click', () => {
+      window.location.href = '/api/evaluate/export-txt';
+    });
+  }
+  if (el.btnUserVerifyLedger) {
+    el.btnUserVerifyLedger.addEventListener('click', async () => {
+      if (!el.userLedgerVerifyStatus) return;
+      el.userLedgerVerifyStatus.classList.remove('hidden');
+      el.userLedgerVerifyStatus.className = 'p-2.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-xs font-mono text-cyan-300';
+      el.userLedgerVerifyStatus.textContent = 'Verifying SHA-256 recursive chain integrity...';
+      try {
+        const res = await fetch('/api/verify-integrity', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Verification failed');
+        if (data.all_valid) {
+          AudioFX.playSuccess();
+          el.userLedgerVerifyStatus.className = 'p-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-xs font-mono text-emerald-300';
+          el.userLedgerVerifyStatus.textContent = `✓ VERIFIED: SHA-256 recursive ledger chain intact (${data.total_sessions_checked} session(s) checked, 0 tampered blocks).`;
+        } else {
+          AudioFX.playAlert();
+          el.userLedgerVerifyStatus.className = 'p-2.5 rounded-lg border border-rose-500/40 bg-rose-500/15 text-xs font-mono text-rose-300';
+          el.userLedgerVerifyStatus.textContent = '⚠ COMPROMISED: SHA-256 chain hash mismatch detected!';
+        }
+      } catch (err) {
+        AudioFX.playAlert();
+        el.userLedgerVerifyStatus.className = 'p-2.5 rounded-lg border border-rose-500/40 bg-rose-500/15 text-xs font-mono text-rose-300';
+        el.userLedgerVerifyStatus.textContent = `✕ ERROR: ${err.message}`;
+      }
+    });
+  }
+
   // User Dashboard Downloads
   if (el.btnExportJson) {
     el.btnExportJson.addEventListener('click', () => {
@@ -1276,20 +1463,40 @@
     el.pillCiaA.addEventListener('click', () => toggleCiaFilter('Availability'));
   }
 
-  // Drag and Drop
+  // Drag and Drop + Click Upload
+  function loadUploadedFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      if (el.sourceCodeEditor) el.sourceCodeEditor.value = evt.target.result;
+      state.fileName = file.name;
+      updateLineCount(true);
+      setFlowStep('step-ingest', 'active');
+      AudioFX.playSuccess();
+    };
+    reader.readAsText(file);
+  }
+
   if (el.dropzone && el.fileInput) {
     el.dropzone.addEventListener('click', () => el.fileInput.click());
     el.fileInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) {
-        const file = e.target.files[0];
-        const reader = new FileReader();
-        reader.onload = (evt) => {
-          if (el.sourceCodeEditor) el.sourceCodeEditor.value = evt.target.result;
-          state.fileName = file.name;
-          updateLineCount();
-          AudioFX.playSuccess();
-        };
-        reader.readAsText(file);
+        loadUploadedFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+    el.dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.dropzone.classList.add('border-cyan-400', 'bg-cyan-500/10');
+    });
+    el.dropzone.addEventListener('dragleave', () => {
+      el.dropzone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+    });
+    el.dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.dropzone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadUploadedFile(e.dataTransfer.files[0]);
       }
     });
   }

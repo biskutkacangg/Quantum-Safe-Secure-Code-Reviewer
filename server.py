@@ -46,6 +46,7 @@ logger = logging.getLogger("pqc_server")
 
 # Import PQC Agent components
 from pqc_agent.audit import compute_cia_summary, generate_audit_json, generate_audit_txt, _compute_chain_hash
+from pqc_agent.evaluator import format_evaluation_txt, run_evaluation_suite
 from pqc_agent.graph import build_graph
 from pqc_agent.state import AgentState
 from pqc_agent.tools import LEGACY_CRYPTO_DB
@@ -71,6 +72,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def disable_static_cache(request, call_next):
+    """Prevent stale browser caching of HTML/JS/CSS and API JSON responses."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/") or request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
 
 # Ensure sample_files directory exists
 SAMPLES_DIR = ROOT_DIR / "sample_files"
@@ -193,6 +205,11 @@ async def run_scan(request: ScanRequest):
         cia_summary = compute_cia_summary(findings)
         chain_hash = _compute_chain_hash(values.get("audit_trail", []))
 
+        is_safe = len(findings) == 0
+        session_phase = "complete" if is_safe else "review"
+        session_decision = "quantum_safe" if is_safe else "pending"
+        scan_status = "quantum_safe" if is_safe else "awaiting_approval"
+
         # Cache session data
         SESSIONS[thread_id] = {
             "thread_id": thread_id,
@@ -208,16 +225,16 @@ async def run_scan(request: ScanRequest):
             "scan_summary": values.get("scan_summary", ""),
             "audit_trail": values.get("audit_trail", []),
             "chain_hash": chain_hash,
-            "phase": "review",
-            "decision": "pending",
+            "phase": session_phase,
+            "decision": session_decision,
             "feedback": "",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
         return {
             "thread_id": thread_id,
-            "status": "awaiting_approval",
-            "current_phase": "review",
+            "status": scan_status,
+            "current_phase": session_phase,
             "file_name": request.file_name,
             "language": values.get("language", "python"),
             "metrics": {
@@ -226,6 +243,8 @@ async def run_scan(request: ScanRequest):
                 "high": sum(1 for f in findings if f.get("severity") == "HIGH"),
                 "medium": sum(1 for f in findings if f.get("severity") == "MEDIUM"),
                 "patches_generated": len(patches),
+                "compiled_patches": sum(1 for p in patches if p.get("compile_passed", False)),
+                "nist_compliant_patches": sum(1 for p in patches if p.get("nist_compliant", False)),
             },
             "cia_summary": cia_summary,
             "findings": findings,
@@ -404,6 +423,7 @@ async def get_admin_stats():
     }
 
 
+@app.post("/api/verify-integrity")
 @app.post("/api/admin/verify-integrity")
 async def verify_ledger_integrity():
     """Verify SHA-256 chain hash consistency across all active sessions."""
@@ -430,6 +450,52 @@ async def verify_ledger_integrity():
         "details": results,
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
+
+
+@app.post("/api/evaluate")
+async def evaluate_benchmark():
+    """
+    Stage 5 Benchmark Evaluation Suite:
+    Runs benign and vulnerable test scenarios to compute FPR, CSR, and PCR metrics.
+    """
+    try:
+        report = run_evaluation_suite(sessions=SESSIONS)
+        return report
+    except Exception as e:
+        logger.error(f"Error running evaluation suite: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/evaluate/export")
+async def export_evaluation_report():
+    """Download the Stage 5 Evaluation Report (FPR, CSR, PCR) as JSON."""
+    try:
+        report = run_evaluation_suite(sessions=SESSIONS)
+        json_str = json.dumps(report, indent=2)
+        return PlainTextResponse(
+            content=json_str,
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="pqc_evaluation_report.json"'},
+        )
+    except Exception as e:
+        logger.error(f"Error exporting evaluation report: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/evaluate/export-txt")
+async def export_evaluation_report_txt():
+    """Download the Stage 5 Evaluation Report (FPR, CSR, PCR) as formatted TXT."""
+    try:
+        report = run_evaluation_suite(sessions=SESSIONS)
+        txt_str = format_evaluation_txt(report)
+        return PlainTextResponse(
+            content=txt_str,
+            media_type="text/plain; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="pqc_evaluation_report.txt"'},
+        )
+    except Exception as e:
+        logger.error(f"Error exporting TXT evaluation report: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # Serve reports and static files

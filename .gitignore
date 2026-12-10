@@ -38,3 +38,6 @@ hs_err_pid*.log
 
 # Vendored Java JARs
 vendor/*.jar
+
+# Full benchmark datasets (OWASP Benchmark & CryptoAPI-Bench)
+datasets/

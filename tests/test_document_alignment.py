@@ -184,7 +184,10 @@ def test_item_3_and_10_metrics_and_full_dataset_loader():
     assert deck["python_ast"]["deck_claim_latency_lt_ms"] == 45.0
     assert deck["java_dfa"]["deck_claim_latency_lt_ms"] == 20.0
     assert deck["hallucination"]["measured_percent"] >= 0.0
-    assert "33-file" in report["disclaimer"]
+    if fds["full_dataset_available"]:
+        assert "Full Proposal datasets" in report["disclaimer"]
+    else:
+        assert "33-file" in report["disclaimer"]
     print(
         f"  -> Python AST F1={deck['python_ast']['f1_score_percent']}% ({deck['python_ast']['latency']['avg_ms']}ms), "
         f"Java DFA F1={deck['java_dfa']['f1_score_percent']}% ({deck['java_dfa']['latency']['avg_ms']}ms), "

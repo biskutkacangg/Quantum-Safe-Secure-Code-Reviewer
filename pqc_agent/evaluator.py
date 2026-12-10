@@ -547,6 +547,12 @@ def _load_owasp_full_cases(owasp_dir: Path) -> list[dict[str, Any]]:
     csv_files = sorted(owasp_dir.glob("expectedresults*.csv"))
     if not csv_files:
         return []
+    # Index source files once to avoid O(N) recursive directory walks per CSV row
+    source_index: dict[str, Path] = {}
+    for ext in ("*.java", "*.py"):
+        for src in owasp_dir.rglob(ext):
+            source_index.setdefault(src.stem, src)
+
     cases: list[dict[str, Any]] = []
     with csv_files[0].open("r", encoding="utf-8", errors="replace") as fh:
         reader = csv.reader(fh)
@@ -554,13 +560,11 @@ def _load_owasp_full_cases(owasp_dir: Path) -> list[dict[str, Any]]:
             if not row or row[0].startswith("#") or len(row) < 4:
                 continue
             test_name, category, vuln_str, cwe = row[0].strip(), row[1].strip(), row[2].strip().lower(), row[3].strip()
-            if category not in ("crypto", "hash"):
+            if category not in ("crypto", "hash", "weakrand"):
                 continue
-            # Look for .java or .py file matching test_name
-            matches = list(owasp_dir.rglob(f"{test_name}.java")) + list(owasp_dir.rglob(f"{test_name}.py"))
-            if not matches:
+            p = source_index.get(test_name)
+            if p is None:
                 continue
-            p = matches[0]
             cases.append(
                 {
                     "id": test_name,

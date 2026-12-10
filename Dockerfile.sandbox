@@ -19,13 +19,16 @@ RUN pip install --no-cache-dir cryptography>=44.0.0 packaging>=24.0
 # Fetch Bouncy Castle Provider (BCPQC / BC) into /opt/pqc inside container
 RUN mkdir -p /opt/pqc && \
     curl -fsSL -o /opt/pqc/bcprov-jdk18on-1.80.jar \
-    https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
+    https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar && \
+    chmod 0755 /opt/pqc && chmod 0644 /opt/pqc/bcprov-jdk18on-1.80.jar
 
-# Unprivileged sandbox account
+# Unprivileged sandbox account (default when --user is not passed)
 RUN groupadd -g 10002 sandboxgrp && \
     useradd -u 10002 -g sandboxgrp -s /bin/sh -d /home/sandboxuser -m sandboxuser && \
-    mkdir -p /work && chown -R sandboxuser:sandboxgrp /work /opt/pqc
+    mkdir -p /work && chown -R sandboxuser:sandboxgrp /work && \
+    chmod 1777 /tmp
 
 USER sandboxuser
 WORKDIR /work
+ENV HOME=/tmp
 ENV PQC_SANDBOX_BC_JAR=/opt/pqc/bcprov-jdk18on-1.80.jar

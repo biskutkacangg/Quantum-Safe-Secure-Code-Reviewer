@@ -19,7 +19,9 @@
     findings: [],
     patches: [],
     auditTrail: [],
-    chainHash: '',
+    merkleRoot: '',
+    dependencyArtifacts: null,
+    sandboxStatus: null,
     ciaSummary: { Confidentiality: 0, Integrity: 0, Availability: 0 },
     monacoDiffEditor: null,
     monacoOriginalModel: null,
@@ -31,9 +33,9 @@
     adminCatalog: [],
     adminLogs: [
       { ts: '08:00:12', actor: 'SYSTEM', event: 'Post-Quantum SOC Control Plane Initialized (NIST FIPS 203/204/205).' },
-      { ts: '08:00:15', actor: 'GATEWAY', event: 'Google Gemini 2.5 Flash / 1.5 Pro LLM API connected successfully.' },
-      { ts: '08:00:16', actor: 'SCANNER', event: 'Python AST Code Parser & Java Regex Engine loaded 33 rules.' },
-      { ts: '08:00:18', actor: 'LEDGER', event: 'SHA-256 Cryptographic Tamper-Evident Ledger sealed (Block Genesis).' },
+      { ts: '08:00:15', actor: 'GATEWAY', event: 'Google Gemini (gemini-3.5-flash-lite) LLM API connected successfully.' },
+      { ts: '08:00:16', actor: 'SCANNER', event: 'Python AST Code Parser & Java DFA Dead-Code Pruner loaded 33 rules.' },
+      { ts: '08:00:18', actor: 'LEDGER', event: 'SHA-256 Binary Merkle Tree Ledger initialized (Genesis Leaf anchored).' },
     ],
   };
 
@@ -101,9 +103,15 @@
     patchCompilePill: document.getElementById('patch-compile-pill'),
     patchFipsPill: document.getElementById('patch-fips-pill'),
     btnCopyPatch: document.getElementById('btn-copy-patch'),
+    depArtifactsPanel: document.getElementById('dep-artifacts-panel'),
+    depReqCode: document.getElementById('dep-req-code'),
+    depReqStatus: document.getElementById('dep-req-status'),
+    depPomCode: document.getElementById('dep-pom-code'),
+    depPomStatus: document.getElementById('dep-pom-status'),
     btnRunEval: document.getElementById('btn-run-eval'),
     btnExportEval: document.getElementById('btn-export-eval'),
     btnExportEvalTxt: document.getElementById('btn-export-eval-txt'),
+    evalBlockerBanner: document.getElementById('eval-blocker-banner'),
     evalFprVal: document.getElementById('eval-fpr-val'),
     evalCsrVal: document.getElementById('eval-csr-val'),
     evalPcrVal: document.getElementById('eval-pcr-val'),
@@ -395,6 +403,7 @@
     if (!state.isMonacoReady || !state.monacoOriginalEditor || !state.monacoModifiedEditor) return;
 
     state.selectedPatchIndex = patchIndex;
+    const hasRealPatch = Boolean(state.patches[patchIndex]);
     const patch = state.patches[patchIndex] || {
       original_code: '# Quantum-Safe Code Reviewer\n# Original code will appear here after scanning.',
       patched_code: '# Quantum-Safe Code Reviewer\n# Post-Quantum (PQC) replacement will appear here.',
@@ -408,25 +417,47 @@
     const notes = patch.migration_notes || patch.explanation || 'Deterministic quantum-safe patch proposed.';
 
     if (el.patchCompilePill) {
-      const compiled = patch.compile_passed !== false;
-      const methodLabel = patch.compile_method ? ` (${patch.compile_method})` : '';
-      el.patchCompilePill.textContent = compiled
-        ? `COMPILE: PASSED${methodLabel}`
-        : `COMPILE: FAILED${methodLabel}`;
-      el.patchCompilePill.className = compiled
-        ? 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono'
-        : 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/20 font-mono';
+      if (!hasRealPatch) {
+        el.patchCompilePill.textContent = 'COMPILE: PENDING';
+        el.patchCompilePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono';
+      } else if (patch.sandbox_blocked) {
+        el.patchCompilePill.textContent = 'SANDBOX: BLOCKED (NO DOCKER)';
+        el.patchCompilePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono';
+      } else if (patch.compile_passed === true) {
+        const methodLabel = patch.compile_method ? ` (${patch.compile_method})` : '';
+        el.patchCompilePill.textContent = `COMPILE: PASSED${methodLabel}`;
+        el.patchCompilePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono';
+      } else {
+        const methodLabel = patch.compile_method ? ` (${patch.compile_method})` : '';
+        el.patchCompilePill.textContent = `COMPILE: FAILED${methodLabel}`;
+        el.patchCompilePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/20 font-mono';
+      }
     }
     if (el.patchFipsPill) {
       el.patchFipsPill.textContent = `${fipsStd} • ${targetAlgo}`;
     }
     if (el.patchNoteBox) {
+      const synthLabel = !hasRealPatch
+        ? ''
+        : (patch.synthesis_source === 'gemini_llm'
+            ? 'Synthesizer: Gemini AI (gemini-3.5-flash-lite)'
+            : 'Synthesizer: Deterministic Fallback Template');
+      const depStatus = patch.dependency_check?.dependency_status || '';
+      const attempts = patch.attempts_used || 1;
+      const metaBadges = hasRealPatch
+        ? `<div class="mt-2 flex flex-wrap gap-2 text-[10px] font-mono text-slate-400">
+            <span class="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">${escapeHtml(synthLabel)}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Attempts: ${attempts}/3</span>
+            ${depStatus ? `<span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">Deps: ${escapeHtml(depStatus)}</span>` : ''}
+          </div>`
+        : '';
       const mtuHtml = patch.mtu_warning && patch.mtu_note
         ? `<div class="mt-2 text-[11px] text-amber-300 font-mono">⚠ ${escapeHtml(patch.mtu_note)}</div>`
         : '';
       el.patchNoteBox.innerHTML = `
         <strong class="text-emerald-400">PQC Replacement (${escapeHtml(targetAlgo)} — ${escapeHtml(fipsStd)}):</strong>
         ${escapeHtml(notes)}
+        ${metaBadges}
         ${mtuHtml}
       `;
     }
@@ -439,6 +470,37 @@
 
     state.monacoModifiedEditor.setValue(patch.patched_code || '');
     monaco.editor.setModelLanguage(state.monacoModifiedEditor.getModel(), lang);
+  }
+
+  function renderDependencyArtifacts(artifacts) {
+    if (!artifacts) return;
+    if (el.depReqCode) {
+      el.depReqCode.textContent = artifacts.requirements_txt || '# No requirements.txt generated';
+    }
+    if (el.depPomCode) {
+      el.depPomCode.textContent = artifacts.pom_xml || '<!-- No pom.xml generated -->';
+    }
+    if (el.depReqStatus) {
+      const reqValid = Boolean(artifacts.requirements_valid ?? artifacts.requirements_validation?.valid);
+      const pkgLines = (artifacts.requirements_txt || '').split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).length;
+      if (reqValid) {
+        el.depReqStatus.textContent = `PEP 508: VALID (${pkgLines} pkgs)`;
+        el.depReqStatus.className = 'px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else {
+        el.depReqStatus.textContent = 'PEP 508: INVALID';
+        el.depReqStatus.className = 'px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      }
+    }
+    if (el.depPomStatus) {
+      const pomValid = Boolean(artifacts.pom_valid ?? artifacts.pom_validation?.valid);
+      if (pomValid) {
+        el.depPomStatus.textContent = 'POM XML: WELL-FORMED';
+        el.depPomStatus.className = 'px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else {
+        el.depPomStatus.textContent = 'POM XML: INVALID';
+        el.depPomStatus.className = 'px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      }
+    }
   }
 
   window.viewDiffForFinding = function (findingIndex) {
@@ -574,9 +636,11 @@
       state.currentThreadId = data.thread_id;
       state.findings = data.findings || [];
       state.patches = data.patches || [];
+      state.dependencyArtifacts = data.dependency_artifacts || null;
+      state.sandboxStatus = data.sandbox_status || null;
       state.ciaSummary = data.cia_summary || { Confidentiality: 0, Integrity: 0, Availability: 0 };
       state.auditTrail = data.audit_trail || [];
-      state.chainHash = data.chain_hash || '';
+      state.merkleRoot = data.merkle_root || '';
 
       // CIA Triad Counts
       if (el.ciaCountC) el.ciaCountC.textContent = state.ciaSummary.Confidentiality;
@@ -590,8 +654,9 @@
       // Render Sub-Views
       applyFindingsFilter();
       renderPatchesSelector(state.patches);
+      renderDependencyArtifacts(state.dependencyArtifacts);
       renderCoT(data.chain_of_thought, data.uncertainty_statement);
-      renderAudit(state.auditTrail, state.chainHash);
+      renderAudit(state.auditTrail, state.merkleRoot);
 
       if (data.status === 'quantum_safe' || state.findings.length === 0) {
         // Stage 1 Zero-Finding Safe Bypass: Skip HITL Gate cleanly
@@ -864,8 +929,8 @@
       const data = await res.json();
 
       state.auditTrail = data.audit_trail || [];
-      state.chainHash = data.chain_hash || '';
-      renderAudit(state.auditTrail, state.chainHash);
+      state.merkleRoot = data.merkle_root || '';
+      renderAudit(state.auditTrail, state.merkleRoot);
 
       // Hide gate, show complete
       if (el.hitlBanner) el.hitlBanner.classList.add('hidden');
@@ -988,7 +1053,7 @@
 
   async function verifyLedgerIntegrity() {
     if (!el.ledgerVerificationOutput) return;
-    el.ledgerVerificationOutput.innerHTML = '<span class="text-cyan-400 animate-pulse">Calculating recursive SHA-256 block hashes across all active sessions...</span>';
+    el.ledgerVerificationOutput.innerHTML = '<span class="text-cyan-400 animate-pulse">Recomputing SHA-256 Binary Merkle Tree roots &amp; inclusion proofs...</span>';
 
     try {
       const res = await fetch('/api/admin/verify-integrity', { method: 'POST' });
@@ -997,15 +1062,15 @@
       if (data.all_valid) {
         AudioFX.playSuccess();
         el.ledgerVerificationOutput.innerHTML = `
-          <span class="text-emerald-400 font-bold">✓ CRYPTOGRAPHIC HASH CHAIN VERIFIED:</span>
-          <span class="text-slate-200">0 tampered blocks detected across ${data.total_sessions_checked} session(s).</span>
+          <span class="text-emerald-400 font-bold">✓ SHA-256 MERKLE TREE VERIFIED:</span>
+          <span class="text-slate-200">All leaves &amp; inclusion proofs intact across ${data.total_sessions_checked} session(s).</span>
         `;
-        logAdminEvent('VERIFY', 'SHA-256 Cryptographic Hash Chain audited: 100% unbroken integrity verified.');
+        logAdminEvent('VERIFY', 'SHA-256 Binary Merkle Tree audited: 100% inclusion-proof integrity verified.');
       } else {
         AudioFX.playAlert();
         el.ledgerVerificationOutput.innerHTML = `
-          <span class="text-rose-400 font-bold">⚠ ALERT — AUDIT LEDGER INTEGRITY MISMATCH:</span>
-          <span class="text-rose-200">One or more session chain hashes do not match the audit payload!</span>
+          <span class="text-rose-400 font-bold">⚠ ALERT — MERKLE ROOT MISMATCH:</span>
+          <span class="text-rose-200">One or more session Merkle roots do not match recomputed audit leaves!</span>
         `;
       }
     } catch (e) {
@@ -1316,21 +1381,49 @@
       state.evalHasRun = true;
       const m = data.metrics || {};
       const cm = data.confusion_matrix || {};
-      const gt = data.ground_truth_summary || {};
+      const fds = data.full_dataset_status || {};
+      const sb = data.sandbox_status || {};
+      const deck = data.deck_benchmark_comparison || {};
       if (el.evalFprVal) el.evalFprVal.textContent = `${m.fpr_percent ?? 0}%`;
       if (el.evalCsrVal) el.evalCsrVal.textContent = `${m.csr_percent ?? 0}%`;
       if (el.evalPcrVal) el.evalPcrVal.textContent = `${m.pcr_percent ?? 0}%`;
+
+      if (el.evalBlockerBanner) {
+        const lines = [];
+        if (data.disclaimer) {
+          lines.push(`<div><strong>Dataset Scope:</strong> ${escapeHtml(data.disclaimer)}</div>`);
+        }
+        if (fds.status) {
+          lines.push(`<div><strong>Full Dataset Loader (${escapeHtml(fds.status)}):</strong> OWASP ${fds.owasp_found ?? 0}/${fds.owasp_expected ?? 975}, CryptoAPI-Bench ${fds.cryptoapi_found ?? 0}/${fds.cryptoapi_expected ?? 181}</div>`);
+        }
+        if (sb.docker_available === false) {
+          lines.push(`<div class="text-rose-300"><strong>Sandbox Blocker (${escapeHtml(sb.docker_blocker || 'DOCKER_CLI_NOT_INSTALLED')}):</strong> Default Docker sandbox unavailable on this host — CSR measured as ${m.csr_percent ?? 0}% without fake host fallback.</div>`);
+        }
+        if (lines.length) {
+          el.evalBlockerBanner.innerHTML = lines.join('');
+          el.evalBlockerBanner.classList.remove('hidden');
+        } else {
+          el.evalBlockerBanner.classList.add('hidden');
+        }
+      }
 
       if (el.evalConfusionStrip) {
         el.evalConfusionStrip.classList.remove('hidden');
         const suiteChips = Object.entries(data.suite_breakdown || {})
           .map(([k, v]) => `${escapeHtml(k)}: ${v.files} files (TP=${v.tp}, TN=${v.tn}, FP=${v.fp}, FN=${v.fn})`)
           .join(' &bull; ');
+        const pyDeck = deck.python_ast || {};
+        const jaDeck = deck.java_dfa || {};
+        const halDeck = deck.hallucination || {};
+        const deckLine = deck.python_ast
+          ? `<div class="w-full text-[10px] text-cyan-300 pt-1 border-t border-slate-800/70">Deck Telemetry — Python AST F1: ${pyDeck.f1_score_percent ?? 0}% (Deck ${pyDeck.deck_claim_f1_percent ?? 96.8}%) @ ${pyDeck.latency?.avg_ms ?? 0}ms (&lt;45ms) &bull; Java DFA F1: ${jaDeck.f1_score_percent ?? 0}% (Deck ${jaDeck.deck_claim_f1_percent ?? 88.4}%) @ ${jaDeck.latency?.avg_ms ?? 0}ms (&lt;20ms) &bull; Hallucination: ${halDeck.measured_percent ?? 0}%</div>`
+          : '';
         el.evalConfusionStrip.innerHTML = `
           <span><strong>Confusion Matrix:</strong> TP=${cm.tp ?? 0} | TN=${cm.tn ?? 0} | FP=${cm.fp ?? 0} | FN=${cm.fn ?? 0}</span>
           <span><strong>Precision:</strong> ${m.precision_percent ?? 0}% | <strong>Recall:</strong> ${m.recall_percent ?? 0}% | <strong>F1:</strong> ${m.f1_score_percent ?? 0}%</span>
-          <span><strong>CSR:</strong> ${m.csr_percent ?? 0}% in-context (${m.standalone_csr_percent ?? 0}% standalone) | <strong>${data.duration_ms ?? 0} ms</strong></span>
+          <span><strong>CSR:</strong> ${m.csr_percent ?? 0}% (${sb.configured_mode || 'docker'}) | <strong>${data.duration_ms ?? 0} ms</strong></span>
           ${suiteChips ? `<div class="w-full text-[10px] text-slate-400 pt-1 border-t border-slate-800/70">${suiteChips}</div>` : ''}
+          ${deckLine}
         `;
       }
 
@@ -1357,6 +1450,8 @@
         let badge = '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px]">PARTIAL (DEPS)</span>';
         if (s.status === 'PASS') {
           badge = '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">PASS</span>';
+        } else if (s.status === 'BLOCKED (SANDBOX)') {
+          badge = '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px]">BLOCKED (SANDBOX)</span>';
         } else if (s.status === 'MISS (FN)') {
           badge = '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px]">MISS (FN)</span>';
         }
@@ -1399,7 +1494,7 @@
       if (!el.userLedgerVerifyStatus) return;
       el.userLedgerVerifyStatus.classList.remove('hidden');
       el.userLedgerVerifyStatus.className = 'p-2.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-xs font-mono text-cyan-300';
-      el.userLedgerVerifyStatus.textContent = 'Verifying SHA-256 recursive chain integrity...';
+      el.userLedgerVerifyStatus.textContent = 'Verifying SHA-256 Binary Merkle Tree roots & inclusion proofs...';
       try {
         const res = await fetch('/api/verify-integrity', { method: 'POST' });
         const data = await res.json();
@@ -1407,11 +1502,11 @@
         if (data.all_valid) {
           AudioFX.playSuccess();
           el.userLedgerVerifyStatus.className = 'p-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-xs font-mono text-emerald-300';
-          el.userLedgerVerifyStatus.textContent = `✓ VERIFIED: SHA-256 recursive ledger chain intact (${data.total_sessions_checked} session(s) checked, 0 tampered blocks).`;
+          el.userLedgerVerifyStatus.textContent = `✓ VERIFIED: SHA-256 Binary Merkle Tree intact (${data.total_sessions_checked} session(s) checked, all inclusion proofs valid).`;
         } else {
           AudioFX.playAlert();
           el.userLedgerVerifyStatus.className = 'p-2.5 rounded-lg border border-rose-500/40 bg-rose-500/15 text-xs font-mono text-rose-300';
-          el.userLedgerVerifyStatus.textContent = '⚠ COMPROMISED: SHA-256 chain hash mismatch detected!';
+          el.userLedgerVerifyStatus.textContent = '⚠ COMPROMISED: SHA-256 Merkle root mismatch detected!';
         }
       } catch (err) {
         AudioFX.playAlert();

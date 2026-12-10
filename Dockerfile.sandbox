@@ -1,0 +1,31 @@
+# ============================================================
+# Dockerfile.sandbox — Isolated Compilation & Dependency Sandbox
+# Used by Stage 3 Compiler Gate & CI/CD Security Verification
+# ============================================================
+
+FROM python:3.12-slim-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    default-jdk-headless \
+    curl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install supported Python PQC/cryptography validation packages inside sandbox
+RUN pip install --no-cache-dir cryptography>=44.0.0 packaging>=24.0
+
+# Fetch Bouncy Castle Provider (BCPQC / BC) into /opt/pqc inside container
+RUN mkdir -p /opt/pqc && \
+    curl -fsSL -o /opt/pqc/bcprov-jdk18on-1.80.jar \
+    https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80.jar
+
+# Unprivileged sandbox account
+RUN groupadd -g 10002 sandboxgrp && \
+    useradd -u 10002 -g sandboxgrp -s /bin/sh -d /home/sandboxuser -m sandboxuser && \
+    mkdir -p /work && chown -R sandboxuser:sandboxgrp /work /opt/pqc
+
+USER sandboxuser
+WORKDIR /work
+ENV PQC_SANDBOX_BC_JAR=/opt/pqc/bcprov-jdk18on-1.80.jar

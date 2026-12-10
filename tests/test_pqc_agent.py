@@ -26,7 +26,13 @@ try:
     from pqc_agent.state import AgentState, AuditEntry, CryptoFinding, PQCPatch
     from pqc_agent.tools import code_scanner_tool, pqc_patch_generator_tool, LEGACY_CRYPTO_DB
     from pqc_agent.prompts import SYSTEM_PROMPT, INVESTIGATION_PROMPT
-    from pqc_agent.audit import generate_audit_json, generate_audit_txt, _compute_chain_hash
+    from pqc_agent.audit import (
+        compute_merkle_root,
+        generate_audit_json,
+        generate_audit_txt,
+        get_merkle_inclusion_proof,
+        verify_merkle_inclusion_proof,
+    )
     from pqc_agent.graph import build_graph, node_ingest, node_scan, route_after_scan
     print("[PASS] All modules imported successfully.")
 except Exception as e:
@@ -97,7 +103,7 @@ print("[PASS] PQC Patch generator passed!")
 
 
 print("\n" + "=" * 60)
-print("5. Testing Audit Trail & SHA-256 Chain Hash...")
+print("5. Testing Audit Trail & SHA-256 Merkle Tree Ledger...")
 print("=" * 60)
 
 test_audit_entries = [
@@ -107,15 +113,22 @@ test_audit_entries = [
     AuditEntry(actor="system", action="WORKFLOW_COMPLETE", detail="Patches ready to apply").model_dump(),
 ]
 
-chain_hash = _compute_chain_hash(test_audit_entries)
-print(f"Calculated SHA-256 Chain Hash: {chain_hash}")
-assert len(chain_hash) == 64, "Chain hash is not valid SHA-256"
+merkle_root = compute_merkle_root(test_audit_entries)
+print(f"Calculated SHA-256 Merkle Root: {merkle_root}")
+assert len(merkle_root) == 64, "Merkle root is not valid SHA-256"
+
+proof_2 = get_merkle_inclusion_proof(test_audit_entries, 2)
+assert verify_merkle_inclusion_proof(proof_2["leaf_hash"], proof_2["proof"], merkle_root), "Merkle proof failed"
+
+tampered_entries = [dict(e) for e in test_audit_entries]
+tampered_entries[1]["detail"] = "TAMPERED"
+assert compute_merkle_root(tampered_entries) != merkle_root, "Tamper detection failed"
 
 json_report = generate_audit_json(test_audit_entries, {"file_name": "vulnerable_python.py"})
 txt_report = generate_audit_txt(test_audit_entries, {"file_name": "vulnerable_python.py"})
-assert chain_hash in json_report, "Integrity hash missing in JSON audit report"
-assert chain_hash in txt_report, "Integrity hash missing in TXT audit report"
-print("[PASS] Audit trail generator & cryptographic tamper-evidence passed!")
+assert merkle_root in json_report, "Merkle root missing in JSON audit report"
+assert merkle_root in txt_report, "Merkle root missing in TXT audit report"
+print("[PASS] SHA-256 Merkle tree & inclusion proof verification passed!")
 
 
 print("\n" + "=" * 60)

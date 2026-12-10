@@ -45,9 +45,17 @@ logging.basicConfig(
 logger = logging.getLogger("pqc_server")
 
 # Import PQC Agent components
-from pqc_agent.audit import compute_cia_summary, generate_audit_json, generate_audit_txt, _compute_chain_hash
+from pqc_agent.audit import (
+    compute_cia_summary,
+    compute_merkle_root,
+    generate_audit_json,
+    generate_audit_txt,
+    get_merkle_inclusion_proof,
+    verify_merkle_ledger,
+)
 from pqc_agent.evaluator import format_evaluation_txt, run_evaluation_suite
 from pqc_agent.graph import build_graph
+from pqc_agent.sandbox import probe_docker_sandbox
 from pqc_agent.state import AgentState
 from pqc_agent.tools import LEGACY_CRYPTO_DB
 from langgraph.checkpoint.memory import MemorySaver
@@ -117,7 +125,7 @@ async def get_status():
     """Return system readiness, configuration, available samples, and algorithms catalog."""
     has_api_key = bool(os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"))
     active_provider = os.getenv("LLM_PROVIDER", "gemini")
-    active_model = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+    active_model = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 
     # List sample files
     samples = []
@@ -184,6 +192,8 @@ async def run_scan(request: ScanRequest):
         "scan_summary": "",
         "human_decision": "pending",
         "human_feedback": "",
+        "dependency_artifacts": {},
+        "sandbox_status": {},
         "current_phase": "start",
         "error": "",
     }
@@ -202,8 +212,10 @@ async def run_scan(request: ScanRequest):
 
         findings = values.get("findings", [])
         patches = values.get("patches", [])
+        dependency_artifacts = values.get("dependency_artifacts", {})
+        sandbox_status = values.get("sandbox_status", {})
         cia_summary = compute_cia_summary(findings)
-        chain_hash = _compute_chain_hash(values.get("audit_trail", []))
+        merkle_root = compute_merkle_root(values.get("audit_trail", []))
 
         is_safe = len(findings) == 0
         session_phase = "complete" if is_safe else "review"
@@ -218,13 +230,15 @@ async def run_scan(request: ScanRequest):
             "language": values.get("language", "python"),
             "findings": findings,
             "patches": patches,
+            "dependency_artifacts": dependency_artifacts,
+            "sandbox_status": sandbox_status,
             "cia_summary": cia_summary,
             "chain_of_thought": values.get("chain_of_thought", ""),
             "uncertainty_statement": values.get("uncertainty_statement", ""),
             "risk_assessment": values.get("risk_assessment", ""),
             "scan_summary": values.get("scan_summary", ""),
             "audit_trail": values.get("audit_trail", []),
-            "chain_hash": chain_hash,
+            "merkle_root": merkle_root,
             "phase": session_phase,
             "decision": session_decision,
             "feedback": "",
@@ -244,17 +258,20 @@ async def run_scan(request: ScanRequest):
                 "medium": sum(1 for f in findings if f.get("severity") == "MEDIUM"),
                 "patches_generated": len(patches),
                 "compiled_patches": sum(1 for p in patches if p.get("compile_passed", False)),
+                "sandbox_blocked_patches": sum(1 for p in patches if p.get("sandbox_blocked", False)),
                 "nist_compliant_patches": sum(1 for p in patches if p.get("nist_compliant", False)),
             },
             "cia_summary": cia_summary,
             "findings": findings,
             "patches": patches,
+            "dependency_artifacts": dependency_artifacts,
+            "sandbox_status": sandbox_status,
             "chain_of_thought": values.get("chain_of_thought", ""),
             "uncertainty_statement": values.get("uncertainty_statement", ""),
             "risk_assessment": values.get("risk_assessment", ""),
             "scan_summary": values.get("scan_summary", ""),
             "audit_trail": values.get("audit_trail", []),
-            "chain_hash": chain_hash,
+            "merkle_root": merkle_root,
         }
 
     except Exception as e:
@@ -300,14 +317,14 @@ async def submit_decision(request: DecisionRequest):
         if not approved_audit_trail and raw_audit:
             approved_audit_trail = [raw_audit[-1]]
 
-        chain_hash = _compute_chain_hash(approved_audit_trail)
+        merkle_root = compute_merkle_root(approved_audit_trail)
 
         # Update cache
         SESSIONS[thread_id]["phase"] = request.decision
         SESSIONS[thread_id]["decision"] = request.decision
         SESSIONS[thread_id]["feedback"] = request.feedback
         SESSIONS[thread_id]["audit_trail"] = approved_audit_trail
-        SESSIONS[thread_id]["chain_hash"] = chain_hash
+        SESSIONS[thread_id]["merkle_root"] = merkle_root
 
         return {
             "thread_id": thread_id,
@@ -315,7 +332,7 @@ async def submit_decision(request: DecisionRequest):
             "decision": request.decision,
             "feedback": request.feedback,
             "audit_trail": approved_audit_trail,
-            "chain_hash": chain_hash,
+            "merkle_root": merkle_root,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -390,7 +407,7 @@ async def get_admin_stats():
     """Return consolidated administrator statistics and diagnostics."""
     has_api_key = bool(os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"))
     active_provider = os.getenv("LLM_PROVIDER", "gemini")
-    active_model = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+    active_model = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 
     total_sessions = len(SESSIONS)
     total_findings_processed = sum(len(s.get("findings", [])) for s in SESSIONS.values())
@@ -409,7 +426,9 @@ async def get_admin_stats():
         },
         "engine": {
             "ast_parser": "active",
-            "java_analyzer": "active",
+            "java_analyzer": "java_dfa_pruned (active)",
+            "audit_ledger": "SHA-256 Binary Merkle Tree",
+            "sandbox": probe_docker_sandbox(),
             "langgraph_checkpointer": "MemorySaver (Active)",
             "standards": ["NIST FIPS 203 (ML-KEM)", "NIST FIPS 204 (ML-DSA)", "NIST FIPS 205 (SLH-DSA)"],
             "db_primitives_count": len(LEGACY_CRYPTO_DB),
@@ -426,30 +445,45 @@ async def get_admin_stats():
 @app.post("/api/verify-integrity")
 @app.post("/api/admin/verify-integrity")
 async def verify_ledger_integrity():
-    """Verify SHA-256 chain hash consistency across all active sessions."""
+    """Verify SHA-256 Merkle root and inclusion proofs across all active sessions."""
     results = []
     all_valid = True
     for tid, session in SESSIONS.items():
         audit = session.get("audit_trail", [])
-        expected_hash = session.get("chain_hash", "")
-        actual_hash = _compute_chain_hash(audit)
-        valid = (expected_hash == actual_hash)
-        if not valid:
+        expected_root = session.get("merkle_root", "")
+        check = verify_merkle_ledger(audit, expected_root)
+        if not check["valid"]:
             all_valid = False
         results.append({
             "thread_id": tid,
             "entries_count": len(audit),
-            "expected_hash": expected_hash,
-            "actual_hash": actual_hash,
-            "valid": valid
+            "leaf_count": check["leaf_count"],
+            "genesis_leaf": check["genesis_leaf"],
+            "expected_merkle_root": expected_root,
+            "actual_merkle_root": check["actual_root"],
+            "entries_verified": check["entries_verified"],
+            "valid": check["valid"],
         })
     return {
+        "ledger_type": "SHA-256 Binary Merkle Tree",
         "status": "verified" if all_valid else "compromised",
         "all_valid": all_valid,
         "total_sessions_checked": len(SESSIONS),
         "details": results,
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
+
+
+@app.get("/api/merkle/proof/{thread_id}/{entry_index}")
+async def get_session_merkle_proof(thread_id: str, entry_index: int):
+    """Return the SHA-256 Merkle inclusion proof for a specific audit entry."""
+    if thread_id not in SESSIONS:
+        raise HTTPException(status_code=404, detail="Session not found")
+    audit = SESSIONS[thread_id].get("audit_trail", [])
+    try:
+        return get_merkle_inclusion_proof(audit, entry_index)
+    except IndexError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
 
 @app.post("/api/evaluate")

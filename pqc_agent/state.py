@@ -124,6 +124,8 @@ class AgentState(TypedDict):
 
     # --- Patches ---
     patches: list[dict]                       # list[PQCPatch.model_dump()]
+    dependency_artifacts: dict                # requirements.txt & pom.xml blocks + validation
+    sandbox_status: dict                      # Docker / CI-CD sandbox probe & compile summary
 
     # --- Human-in-the-Loop ---
     human_decision: str                       # "approved" | "rejected" | "pending"

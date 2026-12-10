@@ -39,14 +39,21 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.types import Command, interrupt
 
+from pqc_agent.artifacts import generate_dependency_artifacts
 from pqc_agent.evaluator import evaluate_nist_policy, repair_and_verify_patch
 from pqc_agent.prompts import (
     INVESTIGATION_PROMPT,
     PATCH_SUMMARY_PROMPT,
     SYSTEM_PROMPT,
 )
+from pqc_agent.sandbox import get_sandbox_mode, probe_docker_sandbox
 from pqc_agent.state import AgentState, AuditEntry
-from pqc_agent.tools import ALL_TOOLS, code_scanner_tool, pqc_patch_generator_tool
+from pqc_agent.tools import (
+    ALL_TOOLS,
+    code_scanner_tool,
+    pqc_patch_generator_tool,
+    synthesize_patches_with_gemini,
+)
 
 load_dotenv()
 
@@ -59,7 +66,7 @@ logger = logging.getLogger(__name__)
 def _get_llm(bind_tools: bool = True):
     """Instantiate the configured LLM, optionally binding tool calls."""
     provider = os.getenv("LLM_PROVIDER", "gemini").lower()
-    model = os.getenv("LLM_MODEL", "gemini-1.5-pro")
+    model = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
     temperature = float(os.getenv("LLM_TEMPERATURE", "0.1"))
 
     if provider == "gemini":
@@ -264,24 +271,39 @@ def node_investigate(state: AgentState) -> dict:
         }
 
     findings_json = json.dumps(findings, indent=2)
+    file_name = state.get("file_name", "snippet")
 
-    # --- Generate patches deterministically ---
-    patches_json_str = pqc_patch_generator_tool.invoke(
-        {"findings_json": findings_json}
+    # --- Stage 2 Primary AI Patch Synthesis (Gemini LLM + logged template fallback) ---
+    patches, synthesis_logs = synthesize_patches_with_gemini(
+        findings=findings,
+        source_code=source_code,
+        language=language,
+        file_name=file_name,
+        use_llm=True,
     )
-    patches = json.loads(patches_json_str)
+    dependency_artifacts = generate_dependency_artifacts(patches, language=language)
 
-    # --- Stage 3 Verification: 3-Turn Compiler Gate + NIST Policy Gate ---
+    # --- Stage 3 Verification: Docker Sandbox Compiler Gate + AI Error-Trace Repair + NIST PDP ---
     compiled_ok = 0
+    sandbox_blocked_count = 0
     nist_ok = 0
     self_healed_count = 0
     mtu_warnings = 0
     compile_cache: dict[str, dict] = {}
+    docker_probe = probe_docker_sandbox()
+    sandbox_mode = get_sandbox_mode()
+
     for patch in patches:
-        code_key = f"{language}:{(patch.get('patched_code') or '')}"
+        code_key = f"{language}:{(patch.get('patched_code') or '')}:{sandbox_mode}"
         if code_key not in compile_cache:
             compile_cache[code_key] = dict(
-                repair_and_verify_patch(patch, language=language, max_attempts=3)
+                repair_and_verify_patch(
+                    patch,
+                    language=language,
+                    max_attempts=3,
+                    sandbox_mode=sandbox_mode,
+                    use_ai_repair=True,
+                )
             )
         comp_res = compile_cache[code_key]
         pol_res = evaluate_nist_policy(patch)
@@ -289,12 +311,23 @@ def node_investigate(state: AgentState) -> dict:
         patch.update(pol_res)
         if comp_res["compile_passed"]:
             compiled_ok += 1
+        elif comp_res.get("sandbox_blocked"):
+            sandbox_blocked_count += 1
         if comp_res.get("self_healed"):
             self_healed_count += 1
         if pol_res["nist_compliant"]:
             nist_ok += 1
         if pol_res.get("mtu_warning"):
             mtu_warnings += 1
+
+    sandbox_status = {
+        "sandbox_mode": sandbox_mode,
+        "docker_available": docker_probe["available"],
+        "blocker_code": docker_probe["blocker"],
+        "detail": docker_probe["detail"],
+        "compiled_count": compiled_ok,
+        "blocked_count": sandbox_blocked_count,
+    }
 
     # --- LLM deep analysis with CoT ---
     try:
@@ -401,23 +434,36 @@ def node_investigate(state: AgentState) -> dict:
     )
 
     audit_trail = state.get("audit_trail", [])
+    for s_log in synthesis_logs:
+        audit_trail.append(
+            _make_audit(
+                "agent",
+                s_log.get("event", "PATCH_SYNTHESIS"),
+                json.dumps(s_log),
+            )
+        )
     audit_trail.append(
         _make_audit(
             "agent",
             "INVESTIGATION_COMPLETE",
-            f"Generated {len(patches)} patches, performed LLM analysis",
+            f"Synthesized {len(patches)} patches and generated requirements.txt/pom.xml artifacts",
             patch_count=len(patches),
             risk_level="CRITICAL" if critical_count > 0 else "HIGH",
+            requirements_valid=dependency_artifacts["requirements_valid"],
+            pom_valid=dependency_artifacts["pom_valid"],
         )
     )
     audit_trail.append(
         _make_audit(
             "system",
             "VERIFICATION_COMPLETE",
-            f"Stage 3 Compiler & NIST Gate: {compiled_ok}/{len(patches)} compiled "
-            f"(self-healed: {self_healed_count}), {nist_ok}/{len(patches)} NIST FIPS compliant "
-            f"(MTU warnings: {mtu_warnings})",
+            f"Stage 3 Sandbox ({sandbox_mode}) & NIST Gate: {compiled_ok}/{len(patches)} compiled, "
+            f"{sandbox_blocked_count} sandbox-blocked, {self_healed_count} self-healed, "
+            f"{nist_ok}/{len(patches)} NIST FIPS compliant (MTU warnings: {mtu_warnings})",
             compiled_count=compiled_ok,
+            sandbox_blocked_count=sandbox_blocked_count,
+            sandbox_mode=sandbox_mode,
+            docker_blocker=docker_probe.get("blocker"),
             nist_compliant_count=nist_ok,
             self_healed_count=self_healed_count,
             mtu_warnings=mtu_warnings,
@@ -429,6 +475,8 @@ def node_investigate(state: AgentState) -> dict:
         "uncertainty_statement": uncertainty_statement,
         "risk_assessment": risk_assessment,
         "patches": patches,
+        "dependency_artifacts": dependency_artifacts,
+        "sandbox_status": sandbox_status,
         "current_phase": "investigation_complete",
         "audit_trail": audit_trail,
         "messages": [

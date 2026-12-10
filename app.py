@@ -17,6 +17,7 @@ Run:  streamlit run app.py
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from datetime import datetime, timezone
 
@@ -24,21 +25,16 @@ import streamlit as st
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
-try:
-    from pqc_agent.audit import compute_cia_summary, generate_audit_json, generate_audit_txt
-except ImportError:
-    from pqc_agent.audit import generate_audit_json, generate_audit_txt
-
-    def compute_cia_summary(findings: list[dict]) -> dict[str, int]:
-        """Fallback CIA summary calculator."""
-        summary = {"Confidentiality": 0, "Integrity": 0, "Availability": 0}
-        for f in findings:
-            for p in f.get("cia_triad", []):
-                if p in summary:
-                    summary[p] += 1
-        return summary
-
+from pqc_agent.audit import (
+    compute_cia_summary,
+    compute_merkle_root,
+    generate_audit_json,
+    generate_audit_txt,
+    get_merkle_inclusion_proof,
+    verify_merkle_ledger,
+)
 from pqc_agent.graph import build_graph
+from pqc_agent.sandbox import probe_docker_sandbox
 from pqc_agent.state import AgentState
 from pqc_agent.tools import LEGACY_CRYPTO_DB
 
@@ -438,6 +434,9 @@ def _init_session():
         "phase": "upload",        # upload → scanning → review → approved/rejected
         "findings": [],
         "patches": [],
+        "dependency_artifacts": {},
+        "sandbox_status": {},
+        "portal_role": "Security Analyst Portal",
         "chain_of_thought": "",
         "uncertainty_statement": "",
         "risk_assessment": "",
@@ -708,11 +707,23 @@ def render_diff(patch: dict, index: int):
     patched = patch.get("patched_code", "").replace("<", "&lt;").replace(">", "&gt;")
     pqc_algo = patch.get("pqc_algorithm", "")
     notes = patch.get("migration_notes", "")
+    synth_src = patch.get("synthesis_source", "gemini_llm")
+    attempts = patch.get("attempts_used", 1)
+    if patch.get("sandbox_blocked"):
+        compile_badge = f"⏳ SANDBOX: BLOCKED ({patch.get('compile_method', 'docker')})"
+    elif patch.get("compile_passed"):
+        compile_badge = f"✅ COMPILE: PASSED ({patch.get('compile_method', 'docker')})"
+    else:
+        compile_badge = f"❌ COMPILE: FAILED ({patch.get('compile_method', 'docker')})"
+    dep_status = (patch.get("dependency_check") or {}).get("dependency_status", "UNCHECKED")
 
     st.markdown(f"""
     <div class="animate-in" style="margin-bottom:1.5rem;">
         <div style="font-weight:700; font-size:0.95rem; color:var(--text-primary); margin-bottom:8px;">
             Patch #{index+1} → {pqc_algo}
+            <span style="font-size:0.75rem; font-weight:600; color:var(--accent-cyan); margin-left:8px;">
+                [{synth_src}] • {compile_badge} • Deps: {dep_status} • Attempts: {attempts}/3
+            </span>
         </div>
         <div class="diff-container">
             <div class="diff-panel">
@@ -731,13 +742,46 @@ def render_diff(patch: dict, index: int):
     """, unsafe_allow_html=True)
 
 
+def render_dependency_artifacts_st(artifacts: dict):
+    """Render generated requirements.txt and pom.xml blocks in Streamlit."""
+    if not artifacts:
+        st.info("No dependency manifests generated for this scan yet.")
+        return
+    st.markdown("#### 📦 Generated Dependency Manifests (`requirements.txt` & `pom.xml`)")
+    req_valid = bool(artifacts.get("requirements_valid", False))
+    pom_valid = bool(artifacts.get("pom_valid", False))
+    c1, c2 = st.columns(2)
+    with c1:
+        st.caption(f"Python `requirements.txt` — PEP 508 Valid: `{req_valid}`")
+        st.code(artifacts.get("requirements_txt", ""), language="text")
+    with c2:
+        st.caption(f"Java Maven `pom.xml` — XML Well-Formed: `{pom_valid}`")
+        st.code(artifacts.get("pom_xml", ""), language="xml")
+
+
+def render_merkle_audit_st(audit_trail: list[dict]):
+    """Render SHA-256 Binary Merkle Root and inclusion proof verification."""
+    merkle_root = compute_merkle_root(audit_trail)
+    check = verify_merkle_ledger(audit_trail, merkle_root)
+    st.markdown(
+        f"**SHA-256 Binary Merkle Root:** `{merkle_root}` &nbsp;|&nbsp; "
+        f"**Leaves:** `{check.get('leaf_count', 0)}` &nbsp;|&nbsp; "
+        f"**Verification:** `{'VALID' if check.get('valid') else 'COMPROMISED'}`"
+    )
+    if audit_trail:
+        proof = get_merkle_inclusion_proof(audit_trail, 0)
+        with st.expander("Inspect Merkle Inclusion Proof (Entry #0)"):
+            st.json(proof)
+    render_audit_timeline(audit_trail)
+
+
 def render_limitations():
     """Render the Responsible Design — Limitations panel."""
     st.markdown("""
     <div class="limitations-box">
         <h4>⚠️ Responsible Design — Known Limitations & Potential False Positives</h4>
         <ul>
-            <li><strong>Static Analysis Only:</strong> This agent performs static code analysis (AST + regex).
+            <li><strong>Static Analysis Only:</strong> This agent performs static code analysis (Python AST + Java DFA).
                 It cannot trace data flow, resolve dynamic imports, or detect cryptographic usage loaded
                 at runtime via reflection or dependency injection.</li>
             <li><strong>Context Blindness:</strong> The scanner cannot distinguish between production code
@@ -745,18 +789,19 @@ def render_limitations():
             <li><strong>AES-128 Heuristic:</strong> AES key-size detection relies on byte-length heuristics.
                 If the key is loaded from an external source, the scanner may misclassify AES-256 as AES-128.</li>
             <li><strong>Alias Tracking Limitation:</strong> If a developer aliases an import
-                (e.g., <code>import hashlib as h</code>), the regex fallback may miss subsequent usage
-                via the alias.  The AST visitor tracks aliases but only for Python.</li>
-            <li><strong>Java Analysis Depth:</strong> Java analysis uses regex only (no AST parsing) and
-                may produce false positives on string literals in comments or documentation.</li>
-            <li><strong>Hybrid Recommendations:</strong> The agent recommends pure PQC replacements.
+                (e.g., <code>import hashlib as h</code>), regex fallback rules may miss subsequent usage
+                via the alias.  The AST visitor tracks aliases for Python.</li>
+            <li><strong>Java DFA Dead-Code Pruning Scope:</strong> Java analysis uses a JCA DFA lexical tokenizer
+                and structural dead-code pruner (strips comments, <code>if (false)</code>, and post-return dead code),
+                but does not resolve arbitrary runtime string concatenation across external variables.</li>
+            <li><strong>Hybrid Recommendations:</strong> The agent recommends NIST PQC replacements.
                 For production environments, hybrid schemes (e.g., X25519 + ML-KEM) may be preferred
-                during the transition period per NIST SP 800-227.  Consult your organisation's
-                cryptographic agility roadmap.</li>
-            <li><strong>Library Availability:</strong> Generated patches assume <code>liboqs-python</code>
-                (Python) or Bouncy Castle PQC (Java) are available.  These must be installed separately.</li>
-            <li><strong>LLM Hallucination Risk:</strong> The Chain of Thought analysis is generated by an LLM
-                and may contain inaccuracies.  Always verify the reasoning against authoritative NIST publications.</li>
+                during the transition period per NIST SP 800-227.</li>
+            <li><strong>Library &amp; Sandbox Availability:</strong> Patches rely on <code>pqcrypto.kem.kyber512</code> /
+                <code>liboqs-python</code> (Python) or Bouncy Castle BCPQC <code>bcprov-jdk18on</code> (Java).
+                Container compilation requires Docker when <code>PQC_SANDBOX_MODE=docker</code>.</li>
+            <li><strong>LLM Hallucination Risk:</strong> Chain of Thought and patch synthesis use
+                <code>gemini-3.5-flash-lite</code> with compiler-gate verification; always review against NIST FIPS 203/204/205.</li>
         </ul>
     </div>
     """, unsafe_allow_html=True)
@@ -840,9 +885,23 @@ render_phase_tracker(st.session_state["phase"])
 
 # ── Sidebar ──
 with st.sidebar:
+    st.markdown("### 🔐 Dual RBAC Portal")
+    portal_role = st.radio(
+        "Active Portal View",
+        ["Security Analyst Portal", "Administrator SOC Portal"],
+        key="portal_role",
+    )
+
+    sandbox_probe = probe_docker_sandbox()
+    active_model = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
+    sandbox_state_label = "ready" if sandbox_probe.get("available") else (sandbox_probe.get("blocker") or "unavailable")
+
+    st.markdown("---")
     st.markdown("### ⚙️ Agent Configuration")
     st.markdown(f"**Thread ID:** `{st.session_state['thread_id'][:8]}…`")
     st.markdown(f"**Phase:** `{st.session_state['phase']}`")
+    st.markdown(f"**LLM Model:** `{active_model}`")
+    st.markdown(f"**Sandbox Mode:** `docker` (`{sandbox_state_label}`)")
 
     st.markdown("---")
     st.markdown("### 📁 Upload Source Code")
@@ -914,8 +973,39 @@ def load_source_code() -> tuple[str, str] | None:
 
 source_data = load_source_code()
 
+if portal_role == "Administrator SOC Portal":
+    st.markdown("### 🛡️ Administrator SOC Control Plane (RBAC Admin Portal)")
+    tab_adm_cat, tab_adm_diag, tab_adm_merkle = st.tabs([
+        "📚 Cryptographic Threat Catalog (14 Algorithms)",
+        "🩺 System & Docker Sandbox Diagnostics",
+        "🌳 SHA-256 Binary Merkle Tree Verifier",
+    ])
+    with tab_adm_cat:
+        cat_rows = [
+            {
+                "Algorithm": algo,
+                "Category": info.get("category", ""),
+                "Severity": info.get("severity", ""),
+                "NIST PQC Target": info.get("pqc_replacement", ""),
+                "FIPS Standard": info.get("fips_standard", ""),
+                "CIA Impact": ", ".join(info.get("cia_impact", [])),
+            }
+            for algo, info in LEGACY_CRYPTO_DB.items()
+        ]
+        st.dataframe(cat_rows, use_container_width=True)
+    with tab_adm_diag:
+        st.json({
+            "llm_model": active_model,
+            "python_scanner": "AST Node Visitor (comments & dead-code pruned)",
+            "java_scanner": "JCA DFA Tokenizer + Dead-Code Pruner",
+            "sandbox_probe": sandbox_probe,
+            "catalog_algorithms": len(LEGACY_CRYPTO_DB),
+        })
+    with tab_adm_merkle:
+        render_merkle_audit_st(st.session_state["audit_trail"])
+
 # ── PHASE: Upload ──
-if st.session_state["phase"] == "upload":
+elif st.session_state["phase"] == "upload":
     if source_data:
         source_code, file_name = source_data
         st.session_state["source_code"] = source_code
@@ -956,6 +1046,8 @@ elif st.session_state["phase"] == "scanning":
             "messages": [],
             "findings": [],
             "patches": [],
+            "dependency_artifacts": {},
+            "sandbox_status": {},
             "audit_trail": [],
             "chain_of_thought": "",
             "uncertainty_statement": "",
@@ -989,6 +1081,8 @@ elif st.session_state["phase"] == "scanning":
             # Store results in session
             st.session_state["findings"] = state_values.get("findings", [])
             st.session_state["patches"] = state_values.get("patches", [])
+            st.session_state["dependency_artifacts"] = state_values.get("dependency_artifacts", {})
+            st.session_state["sandbox_status"] = state_values.get("sandbox_status", {})
             st.session_state["chain_of_thought"] = state_values.get("chain_of_thought", "")
             st.session_state["uncertainty_statement"] = state_values.get("uncertainty_statement", "")
             st.session_state["risk_assessment"] = state_values.get("risk_assessment", "")
@@ -996,8 +1090,12 @@ elif st.session_state["phase"] == "scanning":
             st.session_state["audit_trail"] = state_values.get("audit_trail", [])
             st.session_state["language"] = state_values.get("language", "unknown")
 
-            status.update(label="✅ Analysis complete — Awaiting human review", state="complete")
-            st.session_state["phase"] = "review"
+            if len(st.session_state["findings"]) == 0:
+                status.update(label="✅ Code verified Quantum-Safe (0 findings)", state="complete")
+                st.session_state["phase"] = "complete"
+            else:
+                status.update(label="✅ Analysis complete — Awaiting human review", state="complete")
+                st.session_state["phase"] = "review"
             st.rerun()
 
         except Exception as e:
@@ -1063,14 +1161,15 @@ elif st.session_state["phase"] == "review":
         )
         for i, patch in enumerate(patches):
             render_diff(patch, i)
+        render_dependency_artifacts_st(st.session_state.get("dependency_artifacts", {}))
 
     with tab_limitations:
         st.markdown("### ⚠️ Responsible Design — Limitations & Caveats")
         render_limitations()
 
     with tab_audit:
-        st.markdown("### 📋 Audit Trail (Live)")
-        render_audit_timeline(st.session_state["audit_trail"])
+        st.markdown("### 📋 Audit Trail & SHA-256 Merkle Tree (Live)")
+        render_merkle_audit_st(st.session_state["audit_trail"])
 
     # ══════════════════════════════════════════════════════════
     # ░░░ APPROVAL GATE ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
@@ -1127,6 +1226,12 @@ elif st.session_state["phase"] in ("approved", "rejected", "complete"):
             "## ✅ Patches Approved\n\n"
             "The PQC migration patches have been approved and are ready "
             "for integration into the codebase.",
+            icon="✅",
+        )
+    elif decision == "complete" and len(findings) == 0:
+        st.success(
+            "## ✅ Code Verified Quantum-Safe (0 Findings)\n\n"
+            "Stage 1 AST / Java DFA Pre-Filter confirmed zero vulnerable legacy primitives.",
             icon="✅",
         )
     else:
@@ -1198,8 +1303,9 @@ elif st.session_state["phase"] in ("approved", "rejected", "complete"):
         st.markdown("### 🔧 Proposed / Approved Patches")
         for i, patch in enumerate(patches):
             render_diff(patch, i)
+        render_dependency_artifacts_st(st.session_state.get("dependency_artifacts", {}))
 
     with tab_c_audit:
-        st.markdown("### 📋 Complete Audit Trail")
-        render_audit_timeline(audit_trail)
+        st.markdown("### 📋 Complete Audit Trail & SHA-256 Merkle Tree")
+        render_merkle_audit_st(audit_trail)
 

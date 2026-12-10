@@ -240,7 +240,7 @@
           <div class="step-icon w-7 h-7 rounded-lg border border-slate-700 bg-slate-800 flex items-center justify-center font-bold text-xs">2</div>
           <div>
             <div class="font-bold">Static Scan (AST)</div>
-            <div class="text-[10px] text-slate-400">Regex & Python visitor</div>
+            <div class="text-[10px] text-slate-400">Python AST &amp; Java DFA</div>
           </div>
         </div>
         <div class="h-0.5 flex-1 bg-slate-800 hidden sm:block"></div>
@@ -250,7 +250,7 @@
           <div class="step-icon w-7 h-7 rounded-lg border border-slate-700 bg-slate-800 flex items-center justify-center font-bold text-xs">3</div>
           <div>
             <div class="font-bold">LLM Reasoning</div>
-            <div class="text-[10px] text-slate-400">Gemini 2.5 + Patch Gen</div>
+            <div class="text-[10px] text-slate-400">Gemini 3.5 + Patch Gen</div>
           </div>
         </div>
         <div class="h-0.5 flex-1 bg-slate-800 hidden sm:block"></div>
@@ -270,7 +270,7 @@
           <div class="step-icon w-7 h-7 rounded-lg border border-slate-700 bg-slate-800 flex items-center justify-center font-bold text-xs">5</div>
           <div>
             <div class="font-bold">Audit Seal</div>
-            <div class="text-[10px] text-slate-400">SHA-256 Tamper Proof</div>
+            <div class="text-[10px] text-slate-400">SHA-256 Merkle Tree</div>
           </div>
         </div>
 
@@ -288,7 +288,7 @@
           <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <div class="flex items-center gap-2.5">
               <!-- <_ is the toggle button -->
-              <button id="btn-collapse-sidebar" title="Sembunyikan panel" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 text-cyan-400 hover:text-white border border-slate-700 hover:border-cyan-500/50 transition flex items-center justify-center font-mono text-sm font-bold shadow cursor-pointer">
+              <button id="btn-collapse-sidebar" title="Hide panel" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-cyan-500/20 text-cyan-400 hover:text-white border border-slate-700 hover:border-cyan-500/50 transition flex items-center justify-center font-mono text-sm font-bold shadow cursor-pointer">
                 &lt;_
               </button>
               <h2 class="font-bold text-sm tracking-wide text-slate-200 uppercase">Audit Target Code</h2>
@@ -577,6 +577,27 @@
             <div id="patch-note-box" class="p-3.5 rounded-lg bg-slate-900/60 border border-slate-800 text-xs text-slate-300 leading-relaxed font-sans">
               Select a patch above to view the exact AST diff and post-quantum cryptographic explanation.
             </div>
+
+            <!-- Dependency Ingestion Artifacts (requirements.txt & pom.xml) -->
+            <div id="dep-artifacts-panel" class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-cyan-300">Generated Dependency Manifests (requirements.txt &amp; pom.xml)</span>
+                <div class="flex items-center gap-2 text-[10px] font-mono">
+                  <span id="dep-req-status" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">PEP 508: PENDING</span>
+                  <span id="dep-pom-status" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">POM XML: PENDING</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-400 mb-1 font-mono">Python — requirements.txt</div>
+                  <pre id="dep-req-code" class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-cyan-200 overflow-x-auto max-h-40"># Run a scan to generate requirements.txt</pre>
+                </div>
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-400 mb-1 font-mono">Java Maven — pom.xml</div>
+                  <pre id="dep-pom-code" class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-amber-200 overflow-x-auto max-h-40">&lt;!-- Run a scan to generate pom.xml --&gt;</pre>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- TAB 3: CIA TRIAD ANALYSIS -->
@@ -721,14 +742,14 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div class="flex items-center gap-2">
                 <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i>
-                <span class="font-bold text-xs text-slate-200 uppercase tracking-wide">Cryptographic Audit Trail (SHA-256 Sealed)</span>
+                <span class="font-bold text-xs text-slate-200 uppercase tracking-wide">Cryptographic Audit Trail (SHA-256 Binary Merkle Tree)</span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[10px] text-slate-400">Chain Hash:</span>
+                <span class="text-[10px] text-slate-400">SHA-256 Merkle Root:</span>
                 <code id="audit-chain-hash" class="text-[10px] text-cyan-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-mono">0000000000000000...</code>
                 <button id="btn-user-verify-ledger" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-bold text-emerald-300 flex items-center gap-1 transition">
                   <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                  <span>Verify SHA-256 Chain</span>
+                  <span>Verify SHA-256 Merkle Tree</span>
                 </button>
               </div>
             </div>
@@ -763,6 +784,8 @@
                 </button>
               </div>
             </div>
+
+            <div id="eval-blocker-banner" class="hidden p-3 rounded-xl border border-amber-500/35 bg-amber-500/10 text-[11px] text-amber-200 space-y-1 font-mono"></div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
@@ -814,7 +837,7 @@
               <li><strong>Static Analysis Only:</strong> Performs AST node matching and regex catalog searches. Cannot trace dynamic code reflection or runtime dependency injection.</li>
               <li><strong>Context Blindness:</strong> Scanner cannot differentiate test mocks or sample fixtures from production microservices.</li>
               <li><strong>Hybrid Transition NIST SP 800-227:</strong> Recommends pure PQC (ML-KEM-768). Production environments should consider hybrid schemes (X25519 + ML-KEM-768) during migration.</li>
-              <li><strong>Library Availability:</strong> Patches rely on <code class="text-cyan-400">liboqs-python</code> or Bouncy Castle PQC, which must be installed in target environments.</li>
+              <li><strong>Library Availability:</strong> Patches rely on <code class="text-cyan-400">pqcrypto.kem.kyber512</code> / <code class="text-cyan-400">liboqs-python</code> or <code class="text-amber-300">Bouncy Castle BCPQC (bcprov-jdk18on)</code>, which must be installed in target environments.</li>
               <li><strong>Deterministic Human Authority:</strong> No code patch is ever applied automatically without explicit HITL human signature.</li>
             </ul>
           </div>
@@ -906,11 +929,11 @@
         <!-- KPI 3 -->
         <div class="admin-kpi-card p-3.5 space-y-1">
           <div class="flex items-center justify-between text-slate-400 text-[11px] font-semibold uppercase">
-            <span>Audit Chain Status</span>
+            <span>Audit Merkle Status</span>
             <i data-lucide="lock" class="w-3.5 h-3.5 text-cyan-400"></i>
           </div>
-          <div class="text-xl font-black text-cyan-400">SHA-256 Sealed</div>
-          <div class="text-[10px] text-slate-500">Tamper-Proof Blockchain Hash</div>
+          <div class="text-xl font-black text-cyan-400">SHA-256 Merkle</div>
+          <div class="text-[10px] text-slate-500">Binary SHA-256 Merkle Tree</div>
         </div>
 
         <!-- KPI 4 -->
@@ -919,7 +942,7 @@
             <span>LLM Gateway</span>
             <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400"></i>
           </div>
-          <div class="text-xl font-black text-purple-400" id="admin-kpi-llm">Gemini 2.5 Flash</div>
+          <div class="text-xl font-black text-purple-400" id="admin-kpi-llm">gemini-3.5-flash-lite</div>
           <div class="text-[10px] text-slate-500">LangGraph Agent Engine</div>
         </div>
 
@@ -1014,9 +1037,9 @@
                 <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">CONNECTED</span>
               </div>
               <div class="text-[11px] text-slate-400 space-y-1">
-                <div>Model: <strong class="text-purple-300" id="diag-llm-model">gemini-2.5-flash</strong></div>
+                <div>Model: <strong class="text-purple-300" id="diag-llm-model">gemini-3.5-flash-lite</strong></div>
                 <div>Sampling Temp: <strong class="text-slate-200">0.1 (Deterministic)</strong></div>
-                <div>Status: <span class="text-emerald-400 font-semibold">Active & Healthy</span></div>
+                <div>Status: <span class="text-emerald-400 font-semibold">Active &amp; Healthy</span></div>
               </div>
             </div>
 
@@ -1028,19 +1051,19 @@
               <div class="text-[11px] text-slate-400 space-y-1">
                 <div>Parser: <strong class="text-cyan-300">AST Node Visitor</strong></div>
                 <div>Rules: <strong class="text-slate-200">21 Detection Heuristics</strong></div>
-                <div>Target: <span class="text-slate-200">Python 3.9 - 3.12</span></div>
+                <div>Target: <span class="text-slate-200">Python 3.9 - 3.12+</span></div>
               </div>
             </div>
 
             <div class="glass-panel p-4 space-y-2 border-l-4 border-l-amber-500">
               <div class="flex items-center justify-between text-xs font-bold text-slate-200">
-                <span>Java Regex Engine</span>
+                <span>Java DFA Engine</span>
                 <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">ACTIVE</span>
               </div>
               <div class="text-[11px] text-slate-400 space-y-1">
-                <div>Parser: <strong class="text-amber-300">Regex Multi-Pattern</strong></div>
+                <div>Parser: <strong class="text-amber-300">JCA DFA + Dead-Code Pruner</strong></div>
                 <div>Rules: <strong class="text-slate-200">12 Security Patterns</strong></div>
-                <div>Target: <span class="text-slate-200">JCA / JCE Cryptography</span></div>
+                <div>Target: <span class="text-slate-200">Bouncy Castle BCPQC</span></div>
               </div>
             </div>
 
@@ -1063,21 +1086,21 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
-                <h4 class="font-bold text-xs uppercase tracking-wide text-emerald-200">Blockchain-Style Cryptographic Ledger Integrity Check</h4>
+                <h4 class="font-bold text-xs uppercase tracking-wide text-emerald-200">SHA-256 Binary Merkle Tree Integrity Verifier</h4>
               </div>
-              <span class="text-[10px] font-mono text-emerald-400">SHA-256 RECURSIVE HASH VERIFICATION</span>
+              <span class="text-[10px] font-mono text-emerald-400">SHA-256 MERKLE ROOT &amp; INCLUSION PROOF VERIFICATION</span>
             </div>
             
             <p class="text-xs text-slate-300 leading-relaxed">
-              Every audit record, user authentication, and human sign-off decision is cryptographically chained using SHA-256 blocks:
-              <code class="text-cyan-300 bg-slate-950 px-1.5 py-0.5 rounded">H_n = SHA-256(H_{n-1} || Entry_n)</code>.
-              Click below to run a live cryptographic integrity audit across all session blocks.
+              Every audit record and human sign-off decision is anchored in a binary SHA-256 Merkle Tree:
+              <code class="text-cyan-300 bg-slate-950 px-1.5 py-0.5 rounded">Leaf_0 = SHA-256(0x00 || Genesis), Node = SHA-256(0x01 || Left || Right)</code>.
+              Click below to recompute Merkle roots and verify inclusion proofs across all active sessions.
             </p>
 
             <div class="flex flex-wrap items-center gap-3 pt-2">
               <button id="btn-verify-ledger" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-lg shadow-emerald-500/20">
                 <i data-lucide="check-check" class="w-4 h-4"></i>
-                <span>Run SHA-256 Chain Verification</span>
+                <span>Run SHA-256 Merkle Tree Verification</span>
               </button>
               <div id="ledger-verification-output" class="text-xs font-mono text-slate-400">
                 Ledger unverified in this session. Click button to inspect.
@@ -1225,6 +1248,6 @@
   </footer>
 
   <!-- App Logic -->
-  <script src="/static/app.js?v=20261210b"></script>
+  <script src="/static/app.js?v=20261211"></script>
 </body>
 </html>

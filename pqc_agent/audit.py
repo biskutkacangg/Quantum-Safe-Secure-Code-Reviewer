@@ -28,17 +28,137 @@ def compute_cia_summary(findings: list[dict]) -> dict[str, int]:
     return summary
 
 
-def _compute_chain_hash(entries: list[dict]) -> str:
+GENESIS_SEED = "0" * 64
+
+
+def _canonical_entry_json(entry: dict[str, Any]) -> str:
+    """Serialize an audit entry canonically with sorted keys."""
+    return json.dumps(entry, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def _hash_leaf(payload: str) -> str:
+    """Domain-separated SHA-256 leaf hash (0x00 || payload)."""
+    return hashlib.sha256(b"\x00" + payload.encode("utf-8")).hexdigest()
+
+
+def _hash_internal(left_hash: str, right_hash: str) -> str:
+    """Domain-separated SHA-256 internal Merkle node hash (0x01 || left || right)."""
+    return hashlib.sha256(
+        b"\x01" + left_hash.encode("ascii") + right_hash.encode("ascii")
+    ).hexdigest()
+
+
+def build_merkle_tree(entries: list[dict[str, Any]]) -> dict[str, Any]:
     """
-    Compute a SHA-256 chain hash over all entries to detect tampering.
-    Each entry's hash includes the previous entry's hash, creating
-    a blockchain-like integrity chain.
+    Build a binary SHA-256 Merkle Tree over audit entries anchored by a
+    dedicated genesis leaf (`0x00 || '0'*64`).
     """
-    prev_hash = "0" * 64  # Genesis hash
-    for entry in entries:
-        payload = json.dumps(entry, sort_keys=True) + prev_hash
-        prev_hash = hashlib.sha256(payload.encode()).hexdigest()
-    return prev_hash
+    genesis_leaf = _hash_leaf(GENESIS_SEED)
+    leaves = [genesis_leaf] + [_hash_leaf(_canonical_entry_json(e)) for e in entries]
+    levels: list[list[str]] = [list(leaves)]
+
+    current = list(leaves)
+    while len(current) > 1:
+        if len(current) % 2 == 1:
+            current.append(current[-1])  # Standard Merkle odd-leaf duplication
+        next_level: list[str] = []
+        for idx in range(0, len(current), 2):
+            next_level.append(_hash_internal(current[idx], current[idx + 1]))
+        levels.append(next_level)
+        current = next_level
+
+    return {
+        "genesis_leaf": genesis_leaf,
+        "leaf_hashes": leaves,
+        "levels": levels,
+        "merkle_root": levels[-1][0],
+        "entry_count": len(entries),
+        "leaf_count": len(leaves),
+    }
+
+
+def compute_merkle_root(entries: list[dict[str, Any]]) -> str:
+    """Return the 64-char hex SHA-256 Merkle Root over the audit entries."""
+    return build_merkle_tree(entries)["merkle_root"]
+
+
+def get_merkle_inclusion_proof(
+    entries: list[dict[str, Any]], entry_index: int
+) -> dict[str, Any]:
+    """Generate a Merkle inclusion proof for audit entry `entry_index` (0-based)."""
+    if entry_index < 0 or entry_index >= len(entries):
+        raise IndexError(
+            f"entry_index {entry_index} out of range for {len(entries)} entries"
+        )
+    tree = build_merkle_tree(entries)
+    levels = tree["levels"]
+    leaf_index = entry_index + 1  # Offset by 1 because leaf 0 is the Genesis leaf
+    idx = leaf_index
+    siblings: list[dict[str, str]] = []
+
+    for level in levels[:-1]:
+        padded = list(level)
+        if len(padded) % 2 == 1:
+            padded.append(padded[-1])
+        if idx % 2 == 0:
+            siblings.append({"position": "right", "hash": padded[idx + 1]})
+        else:
+            siblings.append({"position": "left", "hash": padded[idx - 1]})
+        idx //= 2
+
+    return {
+        "entry_index": entry_index,
+        "leaf_index": leaf_index,
+        "leaf_hash": tree["leaf_hashes"][leaf_index],
+        "genesis_leaf": tree["genesis_leaf"],
+        "proof": siblings,
+        "merkle_root": tree["merkle_root"],
+    }
+
+
+def verify_merkle_inclusion_proof(
+    leaf_hash: str, proof: list[dict[str, str]], expected_root: str
+) -> bool:
+    """Verify a Merkle inclusion proof against an expected SHA-256 Merkle Root."""
+    cur = leaf_hash
+    for step in proof:
+        pos = step.get("position")
+        sib = step.get("hash", "")
+        if pos == "left":
+            cur = _hash_internal(sib, cur)
+        elif pos == "right":
+            cur = _hash_internal(cur, sib)
+        else:
+            return False
+    return cur == expected_root
+
+
+def verify_merkle_ledger(
+    entries: list[dict[str, Any]], expected_root: str
+) -> dict[str, Any]:
+    """
+    Recompute Merkle tree over `entries`, compare Merkle root against
+    `expected_root`, and verify every entry's inclusion proof.
+    """
+    tree = build_merkle_tree(entries)
+    actual_root = tree["merkle_root"]
+    root_matches = actual_root == expected_root
+    proofs_verified = 0
+    for idx in range(len(entries)):
+        pr = get_merkle_inclusion_proof(entries, idx)
+        if verify_merkle_inclusion_proof(pr["leaf_hash"], pr["proof"], expected_root):
+            proofs_verified += 1
+    all_valid = root_matches and (proofs_verified == len(entries))
+    return {
+        "valid": all_valid,
+        "root_matches": root_matches,
+        "expected_root": expected_root,
+        "actual_root": actual_root,
+        "genesis_leaf": tree["genesis_leaf"],
+        "leaf_count": tree["leaf_count"],
+        "entries_verified": proofs_verified,
+        "entries_total": len(entries),
+    }
 
 
 def generate_audit_json(
@@ -59,7 +179,12 @@ def generate_audit_json(
         Pretty-printed JSON string of the complete audit report.
     """
     entries_to_report = filter_latest_audit(audit_trail) if latest_only else audit_trail
-    chain_hash = _compute_chain_hash(entries_to_report)
+    tree = build_merkle_tree(entries_to_report)
+    merkle_root = tree["merkle_root"]
+    inclusion_proofs = [
+        get_merkle_inclusion_proof(entries_to_report, idx)
+        for idx in range(len(entries_to_report))
+    ]
     meta = dict(metadata or {})
     findings = meta.get("findings", [])
     if findings and "cia_summary" not in meta:
@@ -68,15 +193,19 @@ def generate_audit_json(
     report = {
         "audit_report": {
             "generated_at": datetime.now(timezone.utc).isoformat(),
-            "version": "1.0.0",
+            "version": "2.0.0",
             "agent": "PQC Secure-Code Reviewer Agent",
             "status": meta.get("decision", "pending").upper(),
-            "integrity_hash_sha256": chain_hash,
+            "ledger_type": "SHA-256 Binary Merkle Tree",
+            "merkle_root_sha256": merkle_root,
+            "merkle_genesis_leaf": tree["genesis_leaf"],
+            "merkle_leaf_count": tree["leaf_count"],
             "entry_count": len(entries_to_report),
             "cia_triad_summary": meta.get("cia_summary", {}),
             "metadata": meta,
         },
         "entries": entries_to_report,
+        "merkle_inclusion_proofs": inclusion_proofs,
     }
 
     return json.dumps(report, indent=2, default=str)
@@ -113,7 +242,8 @@ def generate_audit_txt(
     the latest human approval/decision.
     """
     entries_to_report = filter_latest_audit(audit_trail) if latest_only else audit_trail
-    chain_hash = _compute_chain_hash(entries_to_report)
+    tree = build_merkle_tree(entries_to_report)
+    merkle_root = tree["merkle_root"]
     meta = dict(metadata or {})
     decision = meta.get("decision", "pending").upper()
 
@@ -124,8 +254,9 @@ def generate_audit_txt(
     lines.append(f"  Generated : {datetime.now(timezone.utc).isoformat()}")
     if decision in ("APPROVED", "REJECTED"):
         lines.append(f"  Status    : {decision} (Human-in-the-Loop Verified)")
-    lines.append(f"  Entries   : {len(entries_to_report)}")
-    lines.append(f"  Integrity : SHA-256 chain hash = {chain_hash}")
+    lines.append(f"  Entries   : {len(entries_to_report)} (Merkle Leaves: {tree['leaf_count']})")
+    lines.append(f"  Genesis   : {tree['genesis_leaf']}")
+    lines.append(f"  MerkleRoot: SHA-256 = {merkle_root}")
 
     if meta:
         lines.append(f"  File      : {meta.get('file_name', 'N/A')}")

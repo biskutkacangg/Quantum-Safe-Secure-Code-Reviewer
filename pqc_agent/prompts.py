@@ -102,3 +102,59 @@ For each patch:
 Findings: {findings_json}
 Patches: {patches_json}
 """
+
+PATCH_SYNTHESIS_PROMPT = """\
+You are Stage 2 AI Patch Synthesizer for a Post-Quantum Cryptography Secure Code Reviewer.
+Reason step-by-step about each detected legacy cryptographic group and synthesize compilable,
+drop-in replacement code in strict JSON.
+
+MANDATORY LIBRARY RULES:
+- If language == "python":
+  - category == "key_exchange" (RSA, DH, ECDH): MUST use `from pqcrypto.kem.kyber512 import generate_keypair, encrypt, decrypt` (NIST FIPS 203 ML-KEM / Kyber512 family). Define a complete, syntactically valid function `pqc_key_exchange()`.
+  - category == "digital_signature" (ECDSA, DSA, EdDSA, ECC): MUST use `import oqs` (`oqs.Signature("ML-DSA-65")`, NIST FIPS 204). Define complete `pqc_sign(message: bytes)` and `pqc_verify(message: bytes, signature: bytes, public_key: bytes)` functions.
+  - category == "symmetric_encryption" (DES, 3DES, AES-128, Blowfish, RC4): MUST use `from cryptography.hazmat.primitives.ciphers.aead import AESGCM` with 256-bit key (`NIST SP 800-38D`).
+  - category == "hashing" (MD5, SHA1): MUST use `import hashlib` and `hashlib.sha3_256(data).hexdigest()` (`FIPS 202`).
+- If language == "java":
+  - MUST use Bouncy Castle providers: `org.bouncycastle.jce.provider.BouncyCastleProvider` ("BC") and `org.bouncycastle.pqc.jcajce.provider.BouncyCastlePQCProvider`.
+  - category == "key_exchange": `KeyPairGenerator.getInstance("ML-KEM", "BC")`, `MLKEMParameterSpec.ml_kem_768`, `javax.crypto.KEM.getInstance("ML-KEM", "BC")`, class `PQCKeyExchange`.
+  - category == "digital_signature": `KeyPairGenerator.getInstance("ML-DSA", "BC")`, `MLDSAParameterSpec.ml_dsa_65`, `Signature.getInstance("ML-DSA", "BC")`, class `PQCDigitalSignature`.
+  - category == "symmetric_encryption": `KeyGenerator.getInstance("AES", "BC")` (`init(256)`), `Cipher.getInstance("AES/GCM/NoPadding", "BC")`, class `PQCAuthenticatedAES`.
+  - category == "hashing": `MessageDigest.getInstance("SHA3-256", "BC")`, class `PQCQuantumSafeHash`.
+
+Return ONLY a valid JSON array (no markdown fences) where each object corresponds to one unique `(algorithm_detected, category)` item below and has keys:
+- "algorithm_detected": string
+- "category": string
+- "reasoning_steps": string (step-by-step CoT reasoning explaining why legacy algo breaks and how patch mitigates it)
+- "pqc_algorithm": string
+- "fips_standard": string (one of: "FIPS 203", "FIPS 204", "FIPS 205", "NIST SP 800-38D", "FIPS 202")
+- "patched_code": string (complete, standalone compilable replacement code with all required imports)
+- "migration_notes": string
+
+Unique findings to synthesize:
+{groups_json}
+
+Source context snippet ({language}, {file_name}):
+```{language}
+{source_excerpt}
+```
+"""
+
+STAGE3_AI_REPAIR_PROMPT = """\
+You are Stage 2 AI Repair Agent receiving a compiler error trace from Stage 3 Compiler Gate (attempt {attempt} of {max_attempts}).
+Diagnose why the proposed {language} PQC patch failed compilation and return a fixed, compilable version.
+
+Target PQC Algorithm: {pqc_algorithm} ({fips_standard})
+Original Legacy Algorithm: {original_algorithm}
+
+Compiler Error Trace:
+{error_trace}
+
+Broken Code:
+```{language}
+{broken_code}
+```
+
+Return ONLY valid JSON (no markdown code fences) with keys:
+- "diagnosis": string (concise root cause of the compiler error)
+- "repaired_code": string (complete, compilable {language} code fixing the exact compiler error while preserving PQC standard & library requirements)
+"""

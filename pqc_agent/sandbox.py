@@ -31,6 +31,33 @@ from typing import Any
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_SANDBOX_IMAGE = os.getenv("PQC_SANDBOX_IMAGE", "pqc-sandbox:latest")
 DEFAULT_BC_JAR = ROOT_DIR / "vendor" / "bcprov-jdk18on-1.80.jar"
+SANDBOX_CONTAINER_UID = 10002
+SANDBOX_CONTAINER_GID = 10002
+
+
+def _prepare_bind_mount_permissions(tmp_dir: Path, source_file: Path) -> list[str]:
+    """
+    Align container UID/GID with host temp bind-mount ownership on POSIX.
+
+    - Non-root host user: pass `--user <uid>:<gid>` and `HOME=/tmp` so the
+      container process can read/write `/work` without loosening permissions.
+    - Root host user (uid == 0): keep unprivileged container `sandboxuser`
+      (10002:10002) and chown the temp directory/source file to match.
+    """
+    user_args: list[str] = ["-e", "HOME=/tmp"]
+    if hasattr(os, "getuid") and hasattr(os, "getgid"):
+        uid = os.getuid()
+        gid = os.getgid()
+        if uid != 0:
+            user_args.extend(["--user", f"{uid}:{gid}"])
+            return user_args
+        try:
+            os.chown(tmp_dir, SANDBOX_CONTAINER_UID, SANDBOX_CONTAINER_GID)
+            os.chown(source_file, SANDBOX_CONTAINER_UID, SANDBOX_CONTAINER_GID)
+        except OSError:
+            os.chmod(tmp_dir, 0o777)
+            os.chmod(source_file, 0o644)
+    return user_args
 
 
 def get_sandbox_mode(explicit_mode: str | None = None) -> str:
@@ -156,7 +183,9 @@ def run_sandbox_compile(
             with tempfile.TemporaryDirectory(prefix="pqc_dkr_") as tmpdir:
                 tmp = Path(tmpdir)
                 if lang == "python":
-                    (tmp / "patch_check.py").write_text(cleaned, encoding="utf-8")
+                    src_path = tmp / "patch_check.py"
+                    src_path.write_text(cleaned, encoding="utf-8")
+                    user_args = _prepare_bind_mount_permissions(tmp, src_path)
                     cmd = [
                         docker_bin,
                         "run",
@@ -164,6 +193,7 @@ def run_sandbox_compile(
                         "--network=none",
                         "--memory=256m",
                         "--cpus=1.0",
+                        *user_args,
                         "-v",
                         f"{tmp.resolve()}:/work:rw",
                         image_tag,
@@ -190,7 +220,9 @@ def run_sandbox_compile(
                     }
 
                 class_name, java_source = _extract_java_class_and_source(cleaned)
-                (tmp / f"{class_name}.java").write_text(java_source, encoding="utf-8")
+                java_src_path = tmp / f"{class_name}.java"
+                java_src_path.write_text(java_source, encoding="utf-8")
+                user_args = _prepare_bind_mount_permissions(tmp, java_src_path)
                 cmd = [
                     docker_bin,
                     "run",
@@ -198,6 +230,7 @@ def run_sandbox_compile(
                     "--network=none",
                     "--memory=384m",
                     "--cpus=1.0",
+                    *user_args,
                     "-v",
                     f"{tmp.resolve()}:/work:rw",
                     image_tag,
